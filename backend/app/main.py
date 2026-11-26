@@ -70,7 +70,6 @@ async def truematch_error_handler(request: Request, exc: TrueMatchError) -> JSON
     return JSONResponse(
         status_code=exc.status_code,
         content=problem_detail.model_dump(exclude_none=True),
-        headers={"X-Request-ID": request_id},
     )
 
 
@@ -112,7 +111,6 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(
         status_code=422,
         content=problem_detail.model_dump(exclude_none=True),
-        headers={"X-Request-ID": request_id},
     )
 
 
@@ -149,7 +147,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
         timestamp=datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         instance=str(request.url.path),
     )
-    headers = {"X-Request-ID": request_id}
+    headers = {}
     if getattr(exc, "headers", None):
         headers.update(exc.headers)
     return JSONResponse(
@@ -189,7 +187,6 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(
         status_code=500,
         content=problem_detail.model_dump(exclude_none=True),
-        headers={"X-Request-ID": request_id},
     )
 
 

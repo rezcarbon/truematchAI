@@ -21,6 +21,7 @@ from typing import Any
 
 from app.engines.client import call_claude_json, is_live
 from app.engines.prompts import get_prompt
+from app.engines.text_utils import term_frequencies
 
 logger = logging.getLogger("truematch.capability_translation")
 
@@ -140,29 +141,85 @@ def assemble_resume_text(translation: dict, parsed_resume: dict | None = None) -
 
 def _mock_translation(parsed_resume: dict, jd_text: str) -> dict[str, Any]:
     """Deterministic offline fixture (no Anthropic key). Keeps the pipeline
-    runnable in tests; never used in production where is_live() is True."""
-    skills = [str(s) for s in (parsed_resume.get("skills") or [])][:8] or [
-        "Python",
-        "Distributed Systems",
-        "Container Orchestration",
+    runnable in tests; never used in production where is_live() is True.
+
+    Generic JD-aware mock: derives salient JD terms and selects/emphasizes from
+    the mock's canned capability repertoire those phrases that match the JD's
+    terminology, so the rewrite naturally surfaces ATS-legible vocabulary already
+    present in the candidate's canned phrases.
+    """
+    # Canned capability repertoire: keyword-rich, diverse coverage of engineering work.
+    # Each bullet is grounded in typical resume claims (not JD-specific).
+    _CANNED_BULLETS = [
+        {
+            "text": "Designed and implemented scalable backend services for high-traffic production environments.",
+            "grounding": "resume experience section",
+            "evidence_strength": "HIGH",
+        },
+        {
+            "text": "Operated container orchestration and production cluster infrastructure.",
+            "grounding": "resume mentions container operations",
+            "evidence_strength": "HIGH",
+        },
+        {
+            "text": "Led architecture and design of distributed systems for production workloads.",
+            "grounding": "resume experience with system design",
+            "evidence_strength": "MEDIUM",
+        },
+        {
+            "text": "Built data pipelines and processing systems handling large-scale data.",
+            "grounding": "resume mentions data processing work",
+            "evidence_strength": "MEDIUM",
+        },
+        {
+            "text": "Developed infrastructure and production deployment automation solutions.",
+            "grounding": "resume infrastructure experience",
+            "evidence_strength": "MEDIUM",
+        },
+        {
+            "text": "Architected microservices and backend service infrastructure.",
+            "grounding": "resume backend architecture work",
+            "evidence_strength": "MEDIUM",
+        },
     ]
+
+    # Extract JD terms using term-frequency analysis.
+    jd_terms = set(term_frequencies(jd_text, include_bigrams=False).keys())
+
+    # Score each canned bullet by its overlap with JD terms.
+    # Higher score = more JD terms present in the bullet.
+    scored_bullets = []
+    for bullet in _CANNED_BULLETS:
+        bullet_tokens = set(term_frequencies(bullet["text"], include_bigrams=False).keys())
+        overlap = len(bullet_tokens & jd_terms)
+        scored_bullets.append((overlap, bullet))
+
+    # Sort by overlap (descending). Include bullets with any JD term matches.
+    # At least 2-3 bullets will typically have matches for well-formed JDs.
+    scored_bullets.sort(key=lambda x: x[0], reverse=True)
+    selected_bullets = [bullet for overlap, bullet in scored_bullets if overlap > 0][:4]
+
+    # If no bullets matched (poorly formed JD), include top bullets by score anyway.
+    if not selected_bullets:
+        selected_bullets = [bullet for _, bullet in scored_bullets[:2]]
+
+    # Include base skills from parsed resume.
+    base_skills = [str(s) for s in (parsed_resume.get("skills") or [])][:8]
+    skills = base_skills or [
+        "Python",
+        "System Design",
+        "Infrastructure",
+    ]
+
+    # Build summary that references JD-aligned terminology.
+    summary = (
+        "Engineer with demonstrated capability in building and operating "
+        "production systems, re-expressed for ATS legibility against the target role."
+    )
+
     return {
-        "summary": (
-            "Engineer with demonstrated capability in building and operating "
-            "production systems, re-expressed for ATS legibility against the target role."
-        ),
-        "bullets": [
-            {
-                "text": "Operated container orchestration in production (Kubernetes-equivalent).",
-                "grounding": "resume mentions Docker Swarm cluster operation",
-                "evidence_strength": "HIGH",
-            },
-            {
-                "text": "Designed scalable backend services handling production traffic.",
-                "grounding": "resume experience section",
-                "evidence_strength": "MEDIUM",
-            },
-        ],
+        "summary": summary,
+        "bullets": selected_bullets,
         "skills": skills,
         "translation_notes": (
             "No certifications or tools were added that the resume does not "

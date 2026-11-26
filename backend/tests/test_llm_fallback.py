@@ -44,7 +44,7 @@ def test_json_raises_when_both_rails_fail(monkeypatch):
         raise minimax.MiniMaxError("backup down too")
 
     monkeypatch.setattr(minimax, "complete_json", _backup_boom)
-    with pytest.raises(LLMError, match="both failed"):
+    with pytest.raises(LLMError, match="All LLM JSON providers failed"):
         call_claude_json(system="s", user_content="u")
 
 

@@ -464,7 +464,7 @@ class EnhancedMatcher:
         aligned_skills = []
         missing_skills = []
 
-        for jd_skill in jd_skills[:10]:  # Limit to top 10 skills
+        for jd_skill in list(jd_skills)[:10]:  # Limit to top 10 skills
             if jd_skill.lower() in candidate_skill_names:
                 # Find matching candidate skill
                 for c_skill in candidate_skills:

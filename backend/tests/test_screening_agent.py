@@ -323,12 +323,12 @@ class TestScreeningAgentSummary:
             trajectory={"stability": "stable", "progression": "stable"},
             red_flags=[],
             bias_check={
-                "should_be_reviewed": True,
+                "potential_disparate_impact": True,
                 "fairness_notes": "Candidate mentioned disability accommodation needs"
             }
         )
 
-        assert "fairness" in summary.lower() or "note" in summary.lower()
+        assert "fairness" in summary.lower()
 
 
 class TestScreeningAgentLearning:

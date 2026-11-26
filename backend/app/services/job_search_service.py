@@ -351,7 +351,7 @@ class JobSearchService:
             resume_query = select(Resume).where(
                 and_(
                     Resume.user_id == user_id,
-                    Resume.status == ResumeStatus.parsed,
+                    Resume.parsed_data.isnot(None),
                 )
             ).order_by(desc(Resume.created_at)).limit(1)
 

@@ -262,12 +262,14 @@ class TestJobSearchService:
     @pytest.mark.asyncio
     async def test_apply_filters(self, service: JobSearchService, db: AsyncSession):
         """Test filter application."""
-        query = db.query(Position)
+        from sqlalchemy import select
+        query = select(Position)
 
         # Test role keyword filter
         filters = {"role_keywords": ["python"]}
-        _ = service._apply_filters(query, filters)
-        # Just verify it doesn't error
+        filtered_query = service._apply_filters(query, filters)
+        # Verify the filter was applied and query is still valid
+        assert filtered_query is not None
 
     def test_extract_preferences_from_saved(self, service: JobSearchService):
         """Test preference extraction from saved jobs."""

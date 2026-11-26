@@ -691,7 +691,7 @@ Provide JSON response with:
         strengths = []
 
         skills = parsed_data.get("skills", [])
-        if len(skills) >= 10:
+        if skills and len(skills) >= 10:
             strengths.append("Diverse technical skills")
 
         certifications = parsed_data.get("certifications", [])
@@ -699,7 +699,7 @@ Provide JSON response with:
             strengths.append("Professional certifications")
 
         work_exp = parsed_data.get("work_experience", [])
-        if len(work_exp) >= 5:
+        if work_exp and len(work_exp) >= 5:
             strengths.append("Extensive work experience")
 
         education = parsed_data.get("education", [])

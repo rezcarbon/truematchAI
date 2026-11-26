@@ -227,14 +227,15 @@ class EvolutionAgent:
         suspected = []
 
         # Check if prediction was wrong - could indicate bias
-        if not accuracy["prediction_correct"]:
-            if outcome.hired and accuracy["match_score_variance"] > 30:
+        if not accuracy.get("prediction_correct", False):
+            match_variance = accuracy.get("match_score_variance", 0)
+            if outcome.hired and match_variance > 30:
                 suspected.append("Under-rated candidate who succeeded")
-            elif not outcome.hired and accuracy["match_score_variance"] > 30:
+            elif not outcome.hired and match_variance > 30:
                 suspected.append("Over-rated candidate who would fail")
 
         # Red flags analysis
-        red_flags = outcome.actual_performance_vs_prediction.get("factors", [])
+        red_flags = outcome.actual_performance_vs_prediction.get("factors", []) if outcome.actual_performance_vs_prediction else []
         if "red_flags_cited" in str(red_flags):
             concerns.append("Red flags may have been biased")
 

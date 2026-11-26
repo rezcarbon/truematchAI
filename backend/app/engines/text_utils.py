@@ -29,9 +29,12 @@ STOPWORDS: frozenset[str] = frozenset(
 
 def tokenize(text: str) -> list[str]:
     """Lowercase content tokens (stopwords and 1-char tokens removed)."""
-    return [
-        w for w in _WORD_RE.findall((text or "").lower()) if len(w) > 1 and w not in STOPWORDS
-    ]
+    tokens = []
+    for w in _WORD_RE.findall((text or "").lower()):
+        w = w.rstrip(".,!?;:")
+        if len(w) > 1 and w not in STOPWORDS:
+            tokens.append(w)
+    return tokens
 
 
 def term_frequencies(text: str, include_bigrams: bool = True) -> dict[str, int]:

@@ -75,24 +75,42 @@ def traditional_ats(
     capability — the gap to the capability score is the signal.
     """
     jd_tf = text_utils.term_frequencies(jd_text)
-    resume_terms = set(text_utils.term_frequencies(resume_text).keys())
-    if not jd_tf:
+    resume_tf = text_utils.term_frequencies(resume_text)
+
+    # Normalize terms by stripping trailing punctuation to ensure consistent matching
+    # across different texts (e.g., "services." in JD should match "services" in resume)
+    _normalize_term = lambda t: t.rstrip(".,!?;:")
+
+    # Build normalized term sets for matching
+    jd_tf_normalized = {}
+    for term, freq in jd_tf.items():
+        normalized = _normalize_term(term)
+        if len(normalized) > 1:  # Keep only terms that remain valid after normalization
+            jd_tf_normalized[normalized] = jd_tf_normalized.get(normalized, 0) + freq
+
+    resume_terms_normalized = set()
+    for term in resume_tf.keys():
+        normalized = _normalize_term(term)
+        if len(normalized) > 1:
+            resume_terms_normalized.add(normalized)
+
+    if not jd_tf_normalized:
         return {"score": 0, "method": TRADITIONAL_METHOD, "deterministic": True,
                 "idf_weighted": bool(idf), "matched_keywords": [], "missing_keywords": []}
 
-    weights = {t: tf * (idf.get(t, 1.0) if idf else 1.0) for t, tf in jd_tf.items()}
+    weights = {t: tf * (idf.get(t, 1.0) if idf else 1.0) for t, tf in jd_tf_normalized.items()}
     total_weight = sum(weights.values())
-    matched_weight = sum(w for t, w in weights.items() if t in resume_terms)
+    matched_weight = sum(w for t, w in weights.items() if t in resume_terms_normalized)
     score = round(100 * matched_weight / total_weight) if total_weight else 0
 
-    by_weight = sorted(jd_tf, key=lambda t: weights[t], reverse=True)
+    by_weight = sorted(jd_tf_normalized, key=lambda t: weights[t], reverse=True)
     return {
         "score": score,
         "method": TRADITIONAL_METHOD,
         "deterministic": True,
         "idf_weighted": bool(idf),
-        "matched_keywords": [t for t in by_weight if t in resume_terms][:15],
-        "missing_keywords": [t for t in by_weight if t not in resume_terms][:15],
+        "matched_keywords": [t for t in by_weight if t in resume_terms_normalized][:15],
+        "missing_keywords": [t for t in by_weight if t not in resume_terms_normalized][:15],
     }
 
 
