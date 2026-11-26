@@ -36,7 +36,6 @@ class TestApplicationTrackingService:
         """Create test resume."""
         resume = Resume(
             user_id=test_user.id,
-            status=ResumeStatus.parsed,
             raw_narrative="Senior Engineer with 5 years experience",
             parsed_data={"skills": ["Python", "Java"]},
         )
@@ -50,7 +49,6 @@ class TestApplicationTrackingService:
         position = Position(
             title="Senior Engineer",
             description="Looking for a senior engineer",
-            status=PositionStatus.open,
         )
         db.add(position)
         await db.commit()

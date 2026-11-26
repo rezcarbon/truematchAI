@@ -64,8 +64,8 @@ class HiringOutcome(Base, TimestampMixin):
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid4
     )
-    candidate_match_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("candidate_matches.id"), nullable=False
+    candidate_match_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("candidate_matches.id"), nullable=True
     )
     position_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("positions.id"), nullable=False

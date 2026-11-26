@@ -55,6 +55,8 @@ dev = [
     "ruff>=0.5",
     # Spins an ephemeral Postgres for the DB-backed pipeline test (needs Docker).
     "testcontainers[postgres]>=4.0",
+    # Async SQLite driver for async DB tests (learning_phase1 tests).
+    "aiosqlite>=0.19",
 ]
 
 [build-system]

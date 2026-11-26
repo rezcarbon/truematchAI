@@ -129,8 +129,10 @@ class AgentConfigService:
             status=AgentConfigStatus.draft,
             change_reason="Initial version",
         )
-        config.latest_version_id = version.id
         self.db.add(version)
+        await self.db.flush()
+
+        config.latest_version_id = version.id
         await self.db.flush()
 
         # Audit log
@@ -206,9 +208,11 @@ class AgentConfigService:
             status=AgentConfigStatus.draft,
             change_reason=change_reason or "Configuration updated",
         )
+        self.db.add(version)
+        await self.db.flush()
+
         config.latest_version_id = version.id
         config.version_number = new_version_number
-        self.db.add(version)
         await self.db.flush()
 
         # Audit log

@@ -235,29 +235,12 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
         future=True,
     )
 
-    # Create all tables defined in Base.metadata
-    async with engine.begin() as conn:
-        # Drop all existing tables to ensure a clean slate
-        try:
-            await conn.run_sync(Base.metadata.drop_all)
-        except Exception:
-            # Log but don't fail - might be first run
-            pass
-
-    # Close the engine and reconnect to ensure schema is fresh
-    await engine.dispose()
-
-    # Reconnect and create tables
+    # Create all tables defined in Base.metadata - fresh database, nothing to drop
     async with engine.begin() as conn:
         try:
             await conn.run_sync(Base.metadata.create_all)
-        except exc.ProgrammingError as e:
-            # If the error is about duplicate objects, it means there's a schema issue
-            if "already exists" in str(e):
-                raise RuntimeError(
-                    f"Tables/indices exist after drop_all! "
-                    f"Error: {e}. Database={test_db_name}."
-                ) from e
+        except Exception as e:
+            logger.error(f"Failed to create tables: {e}")
             raise
 
     # Create a session factory for the test
@@ -423,6 +406,12 @@ async def admin_token(admin_user):
 async def recruiter_token(recruiter_user):
     """Create a recruiter JWT token."""
     return create_access_token(subject=str(recruiter_user.id), role="recruiter")
+
+
+@pytest.fixture
+async def db(db_session: AsyncSession) -> AsyncSession:
+    """Alias for db_session to match test expectations."""
+    return db_session
 
 
 # Session-level fixture to mock health checks by default for tests

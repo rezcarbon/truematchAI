@@ -276,10 +276,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_get_analysis_request(self, enhanced_cv_service, sample_cv_request):
         """Test getting analysis request."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=sample_cv_request
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=sample_cv_request)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         result = await enhanced_cv_service._get_analysis_request(sample_cv_request.id)
 
@@ -467,10 +466,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_analyze_cv_enhanced_not_found(self, enhanced_cv_service):
         """Test analyze_cv_enhanced with non-existent request."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=None
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=None)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         with pytest.raises(ValueError):
             await enhanced_cv_service.analyze_cv_enhanced(uuid.uuid4())
@@ -478,10 +476,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_analyze_cv_enhanced_unauthorized(self, enhanced_cv_service, sample_cv_request):
         """Test analyze_cv_enhanced with unauthorized user."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=sample_cv_request
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=sample_cv_request)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         with pytest.raises(ValueError, match="Unauthorized"):
             await enhanced_cv_service.analyze_cv_enhanced(

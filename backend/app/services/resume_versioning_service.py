@@ -506,9 +506,14 @@ class ResumVersioningService:
                 data = parsed_data[section]
                 if isinstance(data, list):
                     for item in data:
-                        for field in fields:
+                        if isinstance(item, dict):
+                            for field in fields:
+                                total_fields += 1
+                                if item.get(field):
+                                    filled_fields += 1
+                        elif isinstance(item, str):
                             total_fields += 1
-                            if item.get(field):
+                            if item:
                                 filled_fields += 1
                 elif isinstance(data, dict):
                     for field in fields:

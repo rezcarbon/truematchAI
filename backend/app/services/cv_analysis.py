@@ -476,8 +476,9 @@ class CVAnalysisService:
         # Check skills match
         candidate_skills = parsed_resume.get("skills", [])
         role_skills = self._get_role_skills(target_role)
-        skill_match = len(set(candidate_skills) & role_skills) / len(role_skills)
-        score += skill_match * 40
+        if role_skills:
+            skill_match = len(set(candidate_skills) & role_skills) / len(role_skills)
+            score += skill_match * 40
 
         # Check education
         education = parsed_resume.get("education", [])

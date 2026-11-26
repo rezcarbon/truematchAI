@@ -73,8 +73,7 @@ class MetricsCollector:
                 outcome_stmt = select(HiringOutcome).where(
                     and_(
                         HiringOutcome.position_id == assessment.position_id,
-                        # Rough match: candidate was in this assessment
-                        # (In production, assessment should have direct foreign key to HiringOutcome)
+                        HiringOutcome.candidate_id == assessment.user_id,
                     )
                 ).order_by(HiringOutcome.created_at.desc()).limit(1)
 
@@ -108,23 +107,27 @@ class MetricsCollector:
 
             # Compute metrics
             total = tp + tn + fp + fn
-            accuracy = (tp + tn) / total if total > 0 else 0.0
-            precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-            recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-
-            # F1 score
-            if precision + recall > 0:
-                f1 = 2 * precision * recall / (precision + recall)
+            if total > 0:
+                accuracy = (tp + tn) / total
+                precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+                recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+                if precision + recall > 0:
+                    f1 = 2 * precision * recall / (precision + recall)
+                else:
+                    f1 = 0.0
+                fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+                fnr = fn / (fn + tp) if (fn + tp) > 0 else 0.0
+                avg_confidence = sum(confidences) / len(confidences) if confidences else 0.5
+                ece = abs(avg_confidence - accuracy)
             else:
-                f1 = 0.0
-
-            # Error rates
-            fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
-            fnr = fn / (fn + tp) if (fn + tp) > 0 else 0.0
-
-            # Confidence calibration: Expected Calibration Error
-            avg_confidence = sum(confidences) / len(confidences) if confidences else 0.5
-            ece = abs(avg_confidence - accuracy)
+                accuracy = None
+                precision = None
+                recall = None
+                f1 = None
+                fpr = None
+                fnr = None
+                avg_confidence = None
+                ece = None
 
             # Create metrics record
             metrics = AssessmentMetrics(

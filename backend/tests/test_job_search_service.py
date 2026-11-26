@@ -34,7 +34,6 @@ class TestJobSearchService:
         """Create test resume."""
         resume = Resume(
             user_id=test_user.id,
-            status=ResumeStatus.parsed,
             raw_narrative=(
                 "Senior Software Engineer with 8 years experience in Python, Java, "
                 "and cloud technologies. Expert in AWS, Kubernetes, Docker."
