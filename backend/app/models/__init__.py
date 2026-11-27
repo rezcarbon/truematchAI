@@ -6,10 +6,18 @@ from app.models.agent_config import (
     AgentConfigStatus,
     AgentConfigVersion,
 )
+from app.models.agent_learning import AgentImprovement, AgentLearningLog
 from app.models.agent_plan import AgentPlan
 from app.models.analysis_result import AnalysisResult, AnalysisStatus
 from app.models.application import Application
 from app.models.application_timeline import ApplicationTimeline, EventType
+from app.models.application_tracking import (
+    ActorType,
+    ApplicationEvent,
+    ApplicationEventType,
+    ApplicationFeedback,
+    FeedbackRecommendation,
+)
 from app.models.assessment import Assessment
 from app.models.assessment_design import AssessmentDesign
 from app.models.audit import AuditTrail
@@ -49,12 +57,18 @@ from app.models.disparate_impact import DisparateImpactAnalysis, DisparateImpact
 from app.models.dsar import DSARRequest, DSARStatus
 from app.models.governance_log import GateName, GovernanceLog
 from app.models.governance_review import GovernanceReview, ReviewStatus, ReviewType
+from app.models.hiring_outcome import HiringDecision, HiringOutcome, PerformanceRating
 from app.models.ingest_queue import IngestQueueItem
 from app.models.interview import Interview, InterviewSlot, Scorecard
 from app.models.jd_simulation import JDSimulationRequest, JDSimulationResult
 from app.models.jd_version import JDVersion
 from app.models.job_application import (
     ApplicationEventType as JobApplicationEventType,
+)
+from app.models.learning_metrics import (
+    AssessmentMetrics,
+    CognitiveEvolutionLog,
+    CognitiveState,
 )
 from app.models.job_application import (
     ApplicationStatus,
@@ -117,6 +131,13 @@ __all__ = [
     "TransitionOutcome",
     "TransitionStatus",
     "OutcomeStatus",
+    "AgentImprovement",
+    "AgentLearningLog",
+    "ActorType",
+    "ApplicationEvent",
+    "ApplicationEventType",
+    "ApplicationFeedback",
+    "FeedbackRecommendation",
     "Application",
     "ApplicationTimeline",
     "EventType",
@@ -124,10 +145,13 @@ __all__ = [
     "ApplicationStatus",
     "JobApplicationEventType",
     "Assessment",
+    "AssessmentMetrics",
     "AnalysisResult",
     "AnalysisStatus",
     "AuditTrail",
     "CandidateArchetype",
+    "CognitiveEvolutionLog",
+    "CognitiveState",
     "Company",
     "CorpusTermStat",
     "CapabilityTranslation",
@@ -178,6 +202,9 @@ __all__ = [
     "GovernanceReview",
     "ReviewType",
     "ReviewStatus",
+    "HiringDecision",
+    "HiringOutcome",
+    "PerformanceRating",
     "JobScrapingConfig",
     "ScrapingRun",
     "MassUploadBatch",

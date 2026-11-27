@@ -1,22 +1,20 @@
-FROM node:20-slim
-
+# TrueMatch web — production image (Next.js).
+FROM node:20-slim AS deps
 WORKDIR /app
-
-# Copy package files
 COPY package*.json ./
+RUN npm install --legacy-peer-deps --production=false
 
-# Install dependencies
-RUN npm install --legacy-peer-deps
-
-# Copy source code
+FROM node:20-slim AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+RUN npx next build
 
-# Set environment variables
-ENV NEXT_PUBLIC_API_URL=http://32.192.3.27:8000
-ENV NEXT_PUBLIC_APP_URL=http://32.192.3.27:3000
-
-# Expose port
+FROM node:20-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app ./
 EXPOSE 3000
-
-# Start the app in dev mode (faster, avoids static generation issues)
-CMD ["npm", "run", "dev"]
+CMD ["sh", "-c", "npx next start -p ${PORT:-3000}"]
