@@ -3,7 +3,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
 from app.deps import CurrentUser, DBSession
@@ -28,8 +28,7 @@ class GovernanceReviewDetail(BaseModel):
     created_at: str = Field(description="When the review was created")
     updated_at: str = Field(description="When the review was last updated")
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ReviewList(BaseModel):

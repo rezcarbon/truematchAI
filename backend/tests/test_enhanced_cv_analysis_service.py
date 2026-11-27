@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.cv_analysis import (
     CVAnalysisRequest,
     CVAnalysisStatus,
@@ -105,7 +106,7 @@ def sample_resume_version(sample_parsed_resume):
     version.user_id = uuid.uuid4()
     version.parsed_data = sample_parsed_resume
     version.is_current = True
-    version.created_at = datetime.utcnow()
+    version.created_at = utcnow()
     return version
 
 

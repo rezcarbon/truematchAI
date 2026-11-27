@@ -22,6 +22,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.clock import utcnow
 from app.models._mixins import TimestampMixin
 from app.models.base import Base
 
@@ -63,7 +64,7 @@ class MatchNotification(Base, TimestampMixin):
         Text, nullable=True, comment="Human-readable status message"
     )
     status_timestamp: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, default=datetime.utcnow, comment="When this status occurred"
+        DateTime, nullable=False, default=utcnow, comment="When this status occurred"
     )
 
     # Email notification sent

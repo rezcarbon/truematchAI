@@ -24,6 +24,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.clock import utcnow
 from app.models.cv_analysis import (
     CVAnalysisRequest,
     SeniorityLevel,
@@ -185,7 +186,7 @@ class EnhancedCVAnalysisResult:
     market_competitiveness: Optional[MarketCompetitiveness] = None
     actionable_recommendations: list[ActionableRecommendation] = field(default_factory=list)
     confidence_scores: dict[str, float] = field(default_factory=dict)
-    analysis_timestamp: datetime = field(default_factory=datetime.utcnow)
+    analysis_timestamp: datetime = field(default_factory=utcnow)
 
     def to_dict(self) -> dict:
         """Convert to dictionary."""

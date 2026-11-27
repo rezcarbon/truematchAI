@@ -10,6 +10,7 @@ Tests end-to-end flow:
 """
 
 from datetime import datetime
+from app.core.clock import utcnow
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
 
@@ -47,8 +48,8 @@ class TestChatEndpointWithMAgent:
         session.id = uuid4()
         session.user_id = uuid4()
         session.title = "Test Chat"
-        session.created_at = datetime.utcnow()
-        session.last_message_at = datetime.utcnow()
+        session.created_at = utcnow()
+        session.last_message_at = utcnow()
         return session
 
     @pytest.mark.asyncio

@@ -9,12 +9,12 @@ Handles all business logic for:
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models import (
     AgentConfig,
     AgentConfigAudit,
@@ -243,7 +243,7 @@ class AgentConfigService:
         if latest_version:
             latest_version.status = AgentConfigStatus.pending_approval
             latest_version.submitted_by_id = submitted_by_id
-            latest_version.submitted_at = datetime.utcnow()
+            latest_version.submitted_at = utcnow()
 
         await self.db.flush()
 
@@ -276,13 +276,13 @@ class AgentConfigService:
 
         config.status = AgentConfigStatus.approved
         config.approved_by_id = approved_by_id
-        config.approved_at = datetime.utcnow()
+        config.approved_at = utcnow()
 
         latest_version = await self.get_version_by_number(config_id, config.version_number)
         if latest_version:
             latest_version.status = AgentConfigStatus.approved
             latest_version.approved_by_id = approved_by_id
-            latest_version.approved_at = datetime.utcnow()
+            latest_version.approved_at = utcnow()
             latest_version.approval_feedback = approval_feedback
 
         await self.db.flush()
@@ -367,7 +367,7 @@ class AgentConfigService:
         latest_version = await self.get_version_by_number(config_id, config.version_number)
         if latest_version:
             latest_version.status = AgentConfigStatus.active
-            latest_version.activated_at = datetime.utcnow()
+            latest_version.activated_at = utcnow()
 
         await self.db.flush()
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from app.core.clock import utcnow
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -90,7 +91,7 @@ async def trigger_import(
 
     # In production, this would queue a Celery task
     return {
-        "operation_id": f"op_{provider}_{datetime.utcnow().isoformat()}",
+        "operation_id": f"op_{provider}_{utcnow().isoformat()}",
         "provider": provider,
         "status": "queued",
         "message": f"Import task queued for {provider}",
@@ -128,7 +129,7 @@ async def trigger_export(
     )
 
     return {
-        "operation_id": f"op_{provider}_{entity_type}_{datetime.utcnow().isoformat()}",
+        "operation_id": f"op_{provider}_{entity_type}_{utcnow().isoformat()}",
         "provider": provider,
         "entity_type": entity_type,
         "entity_id": entity_id,

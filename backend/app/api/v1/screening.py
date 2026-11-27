@@ -111,7 +111,7 @@ async def create_screening_batch(
         batch = await service.create_screening_batch(
             position_id=request.position_id,
             resume_ids=request.resume_ids,
-            batch_config=request.batch_config.dict() if request.batch_config else None,
+            batch_config=request.batch_config.model_dump() if request.batch_config else None,
             recruiter_id=recruiter.id,
         )
 

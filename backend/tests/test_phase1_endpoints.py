@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
+from app.core.clock import utcnow
 from app.database import Base
 from app.deps import CurrentUser
 from app.main import app
@@ -97,7 +98,7 @@ async def create_test_application(db: AsyncSession, user_id: uuid.UUID):
         stage="applied",
         source="manual",
         cover_note="Test cover letter",
-        applied_at=datetime.utcnow(),
+        applied_at=utcnow(),
     )
     db.add(app_record)
     await db.flush()

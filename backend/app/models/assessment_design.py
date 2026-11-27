@@ -10,6 +10,7 @@ from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.clock import utcnow
 from app.database import Base
 from app.models._mixins import TimestampMixin, uuid_pk
 from app.models._types import EncryptedJSON, EncryptedText
@@ -50,7 +51,7 @@ class AssessmentDesign(Base, TimestampMixin):
     agent_designed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=datetime.utcnow,
+        default=utcnow,
     )
 
     agent_design: Mapped[dict] = mapped_column(EncryptedJSON, nullable=False)

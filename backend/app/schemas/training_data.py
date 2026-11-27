@@ -5,13 +5,14 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ─ Upload Request/Response ──────────────────────────────────────────────────
 
 
 class TrainingDataItemSchema(BaseModel):
     """Individual training data item."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     candidate_name: Optional[str] = None
@@ -24,12 +25,10 @@ class TrainingDataItemSchema(BaseModel):
     capability_confidence: float
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class TrainingDataUploadSchema(BaseModel):
     """Training data upload response."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     filename: str
@@ -42,9 +41,6 @@ class TrainingDataUploadSchema(BaseModel):
     processing_stats: dict
     created_at: datetime
     completed_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
 
 
 class TrainingDataUploadDetailSchema(TrainingDataUploadSchema):
@@ -71,6 +67,7 @@ class UploadResultSchema(BaseModel):
 
 class TrainingChatMessageSchema(BaseModel):
     """Training chat message."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     user_message: str
@@ -79,9 +76,6 @@ class TrainingChatMessageSchema(BaseModel):
     extracted_training_signal: Optional[dict] = None
     applied_to_training: bool
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class TrainingChatRequestSchema(BaseModel):
@@ -117,6 +111,7 @@ class TrainingChatHistorySchema(BaseModel):
 
 class TrainingFeedbackResponseSchema(BaseModel):
     """Training feedback item for frontend display."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     user_id: UUID
@@ -128,12 +123,10 @@ class TrainingFeedbackResponseSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class LearningMetricsSchema(BaseModel):
     """Learning progress metrics."""
+    model_config = ConfigDict(from_attributes=True)
 
     total_feedback_samples: int
     total_insights_extracted: int
@@ -149,9 +142,6 @@ class LearningMetricsSchema(BaseModel):
     # Timeline
     last_learning_at: datetime
     learning_velocity: float  # insights per day
-
-    class Config:
-        from_attributes = True
 
 
 class LearningStatusSchema(BaseModel):
@@ -198,8 +188,7 @@ class TrainingInsightBatchSchema(BaseModel):
     created_at: datetime
     applied_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ─ Session Management ───────────────────────────────────────────────────────
@@ -207,6 +196,7 @@ class TrainingInsightBatchSchema(BaseModel):
 
 class TrainingLearningSessionSchema(BaseModel):
     """Training learning session."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     title: Optional[str] = None
@@ -217,9 +207,6 @@ class TrainingLearningSessionSchema(BaseModel):
     status: str  # active, archived
     created_at: datetime
     last_message_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
 
 
 class CreateSessionRequestSchema(BaseModel):

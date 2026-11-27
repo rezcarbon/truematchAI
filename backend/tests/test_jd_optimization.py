@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.jd_version import JDVersion
 from app.models.position import Position
 from app.services.jd_optimization import JDDimension, JDOptimizationService
@@ -37,7 +38,7 @@ def sample_jd_version():
     version.id = uuid.uuid4()
     version.position_id = uuid.uuid4()
     version.version = 1
-    version.created_at = datetime.utcnow()
+    version.created_at = utcnow()
     version.parsed_requirements = {
         "clarity_score": 75,
         "completeness_score": 80,

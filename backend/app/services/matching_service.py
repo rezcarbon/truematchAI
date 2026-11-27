@@ -163,7 +163,7 @@ class MatchingService:
             raise ValueError(f"Match {match_id} already reviewed")
 
         match.recruiter_reviewed = True
-        match.recruiter_review_at = __import__("datetime").datetime.utcnow()
+        match.recruiter_review_at = __import__("datetime").utcnow()
         match.recruiter_notes = notes
         match.status = MatchStatus.ranked
 

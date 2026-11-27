@@ -22,6 +22,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.clock import utcnow
 from app.models.resume_version import ResumeVersion
 from app.models.user import User
 
@@ -134,7 +135,7 @@ class CoachingMessage:
 
     role: str  # assistant or user
     content: str
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=utcnow)
     feedback: Optional[str] = None
     resources_suggested: list[str] = field(default_factory=list)
 
@@ -161,7 +162,7 @@ class ConversationSummary:
     resources_recommended: list[str] = field(default_factory=list)
     sentiment: str = "neutral"  # positive, neutral, negative
     next_steps: str = ""
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
     message_count: int = 0
 
     def to_dict(self) -> dict:

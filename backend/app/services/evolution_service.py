@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from app.core.clock import utcnow
 from uuid import UUID
 
 from sqlalchemy import select
@@ -71,7 +72,7 @@ class EvolutionService:
             position_id=match.position_id,
             candidate_id=match.candidate_id,
             hiring_decision=HiringDecision[decision],
-            decision_made_at=datetime.utcnow(),
+            decision_made_at=utcnow(),
             decision_rationale=decision_rationale,
             hired=decision == "hired",
             hire_date=hire_date,
@@ -117,13 +118,13 @@ class EvolutionService:
             raise ValueError(f"Hiring outcome {hiring_outcome_id} not found")
 
         outcome.performance_rating = PerformanceRating[performance_rating]
-        outcome.performance_evaluated_at = datetime.utcnow()
+        outcome.performance_evaluated_at = utcnow()
         outcome.performance_details = performance_details
         outcome.learning_feedback = learning_feedback
 
         # Calculate tenure if hired
         if outcome.hire_date:
-            tenure = (datetime.utcnow() - outcome.hire_date).days
+            tenure = (utcnow() - outcome.hire_date).days
             outcome.tenure_days = tenure
 
         await self.db.commit()
@@ -158,7 +159,7 @@ class EvolutionService:
             raise ValueError(f"Hiring outcome {hiring_outcome_id} not found")
 
         outcome.retained = retained
-        outcome.last_active_at = datetime.utcnow()
+        outcome.last_active_at = utcnow()
 
         await self.db.commit()
 

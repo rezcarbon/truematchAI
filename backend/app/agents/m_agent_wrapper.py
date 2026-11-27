@@ -13,7 +13,6 @@ leveraging M Agent's advanced reasoning capabilities.
 """
 
 import logging
-from datetime import datetime
 from typing import Awaitable, Callable, Optional
 from uuid import UUID
 
@@ -114,7 +113,7 @@ class MAgentRecruiterWrapper:
         Raises:
             HTTPException: On critical errors (logged and returned to user)
         """
-        start_time = datetime.utcnow()
+        start_time = utcnow()
         execution_context = {
             "user_id": str(user.id),
             "session_id": str(session_id),
@@ -163,7 +162,7 @@ class MAgentRecruiterWrapper:
                     extra={
                         **execution_context,
                         "response_length": len(fallback_response.text),
-                        "execution_time_ms": int((datetime.utcnow() - start_time).total_seconds() * 1000),
+                        "execution_time_ms": int((utcnow() - start_time).total_seconds() * 1000),
                     }
                 )
                 return fallback_response
@@ -214,7 +213,7 @@ class MAgentRecruiterWrapper:
                 **execution_context,
                 "token_count": len("".join(streamed_tokens).split()),
                 "action_count": len(actions),
-                "execution_time_ms": int((datetime.utcnow() - start_time).total_seconds() * 1000),
+                "execution_time_ms": int((utcnow() - start_time).total_seconds() * 1000),
             }
 
             self.logger.info(

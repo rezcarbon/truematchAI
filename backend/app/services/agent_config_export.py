@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 from datetime import datetime
+from app.core.clock import utcnow
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -102,7 +103,7 @@ class AgentConfigExportService:
             ["Role:", checklist["role"]],
             ["Created By:", checklist["created_by"]],
             ["Submitted At:", checklist["submitted_at"] or "Not submitted"],
-            ["Generated:", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")],
+            ["Generated:", utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")],
         ]
         metadata_table = Table(metadata_data, colWidths=[2 * inch, 4 * inch])
         metadata_table.setStyle(
@@ -240,7 +241,7 @@ class AgentConfigExportService:
 
     def generate_filename(self, config: AgentConfig) -> str:
         """Generate a descriptive filename for exports."""
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = utcnow().strftime("%Y%m%d_%H%M%S")
         name = config.name.lower().replace(" ", "_")
         return f"agent_config_{name}_v{config.version_number}_{timestamp}"
 

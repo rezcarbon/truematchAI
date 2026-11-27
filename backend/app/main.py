@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
@@ -35,10 +36,122 @@ logger = logging.getLogger(__name__)
 configure_logging()
 init_sentry()
 
+# Global references to ingestion workers
+_file_monitor = None
+_email_ingestor = None
+
+
+async def _validate_config() -> None:
+    """Validate critical configuration at startup.
+
+    Runs before any other startup tasks to fail fast if secrets are misconfigured.
+    This prevents deployment with weak or missing credentials.
+
+    Raises:
+        ValueError: If critical configuration errors detected
+    """
+    validator = SecretValidator(settings)
+    try:
+        validator.validate_all()
+        logger.info(" Configuration validation passed")
+    except ValueError as e:
+        logger.critical(f" Configuration validation failed: {e}")
+        raise
+
+
+async def _start_ingestion_workers() -> None:
+    """Start file and email ingestion workers on application startup."""
+    global _file_monitor, _email_ingestor
+
+    # Start file system monitor for CV/JD folders
+    try:
+        from app.workers.file_ingestion import FileSystemMonitor
+
+        _file_monitor = FileSystemMonitor()
+        _file_monitor.start()
+        logger.info("File ingestion worker started")
+    except Exception as e:
+        logger.error(f"Failed to start file ingestion worker: {e}")
+
+    # Start email ingestion polling loop if configured
+    if settings.ingest_imap_host and settings.ingest_imap_user:
+        try:
+            from app.workers.email_ingestion import EmailIngestor
+
+            _email_ingestor = EmailIngestor()
+            asyncio.create_task(_email_ingestor.start_polling())
+            logger.info("Email ingestion worker started")
+        except Exception as e:
+            logger.error(f"Failed to start email ingestion worker: {e}")
+    else:
+        logger.info("Email ingestion disabled in configuration")
+
+    # Start autonomous agent loop for background task processing
+    # Note: Will gracefully handle missing autonomous_settings table (before migrations run)
+    try:
+        from app.agents.autonomous_loop import start_autonomous_loop
+
+        await start_autonomous_loop()
+        logger.info("Autonomous agent loop started")
+    except Exception as e:
+        logger.error(
+            f"Failed to start autonomous loop: {e}",
+            extra={"error_type": type(e).__name__}
+        )
+
+
+async def _shutdown_workers() -> None:
+    """Graceful shutdown: stop workers and drain in-flight requests."""
+    global _file_monitor, _email_ingestor
+
+    logger.info("Shutdown initiated, stopping ingestion workers...")
+
+    # Stop file monitor
+    if _file_monitor:
+        try:
+            _file_monitor.stop()
+            logger.info("File ingestion worker stopped")
+        except Exception as e:
+            logger.error(f"Error stopping file monitor: {e}")
+
+    # Stop email ingestor
+    if _email_ingestor:
+        try:
+            _email_ingestor.stop_polling()
+            logger.info("Email ingestion worker stopped")
+        except Exception as e:
+            logger.error(f"Error stopping email ingestor: {e}")
+
+    # Stop autonomous agent loop
+    try:
+        from app.agents.autonomous_loop import stop_autonomous_loop
+
+        await stop_autonomous_loop()
+        logger.info("Autonomous agent loop stopped")
+    except Exception as e:
+        logger.error(f"Error stopping autonomous loop: {e}")
+
+    logger.info("Draining in-flight requests...")
+    await asyncio.sleep(5)
+    logger.info("Shutdown complete")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application lifespan: startup and shutdown events."""
+    # Startup: run validation first, then start workers
+    await _validate_config()
+    await _start_ingestion_workers()
+    yield
+    # Shutdown
+    await _shutdown_workers()
+
+
 app = FastAPI(
     title="TrueMatch API",
     version="0.1.0",
     description="AI-embodied ATS / hiring-assessment platform backend.",
+    lifespan=lifespan,
 )
 
 # Configure multipart handling for large file uploads
@@ -214,111 +327,7 @@ app.include_router(api_router, prefix="/api/v1")
 app.include_router(dsar.router)  # DSAR endpoints (includes /api/v1/dsar prefix)
 
 
-# ─ Lifecycle Events ──────────────────────────────────────────────────────
-
-
-# Global references to ingestion workers
-_file_monitor = None
-_email_ingestor = None
-
-
-@app.on_event("startup")
-async def validate_config():
-    """Validate critical configuration at startup.
-
-    Runs before any other startup tasks to fail fast if secrets are misconfigured.
-    This prevents deployment with weak or missing credentials.
-
-    Raises:
-        ValueError: If critical configuration errors detected
-    """
-    validator = SecretValidator(settings)
-    try:
-        validator.validate_all()
-        logger.info(" Configuration validation passed")
-    except ValueError as e:
-        logger.critical(f" Configuration validation failed: {e}")
-        raise
-
-
-@app.on_event("startup")
-async def start_ingestion_workers():
-    """Start file and email ingestion workers on application startup."""
-    global _file_monitor, _email_ingestor
-
-    # Start file system monitor for CV/JD folders
-    try:
-        from app.workers.file_ingestion import FileSystemMonitor
-
-        _file_monitor = FileSystemMonitor()
-        _file_monitor.start()
-        logger.info("File ingestion worker started")
-    except Exception as e:
-        logger.error(f"Failed to start file ingestion worker: {e}")
-
-    # Start email ingestion polling loop if configured
-    if settings.ingest_imap_host and settings.ingest_imap_user:
-        try:
-            from app.workers.email_ingestion import EmailIngestor
-
-            _email_ingestor = EmailIngestor()
-            asyncio.create_task(_email_ingestor.start_polling())
-            logger.info("Email ingestion worker started")
-        except Exception as e:
-            logger.error(f"Failed to start email ingestion worker: {e}")
-    else:
-        logger.info("Email ingestion disabled in configuration")
-
-    # Start autonomous agent loop for background task processing
-    # Note: Will gracefully handle missing autonomous_settings table (before migrations run)
-    try:
-        from app.agents.autonomous_loop import start_autonomous_loop
-
-        await start_autonomous_loop()
-        logger.info("Autonomous agent loop started")
-    except Exception as e:
-        logger.error(
-            f"Failed to start autonomous loop: {e}",
-            extra={"error_type": type(e).__name__}
-        )
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Graceful shutdown: stop workers and drain in-flight requests."""
-    global _file_monitor, _email_ingestor
-
-    logger.info("Shutdown initiated, stopping ingestion workers...")
-
-    # Stop file monitor
-    if _file_monitor:
-        try:
-            _file_monitor.stop()
-            logger.info("File ingestion worker stopped")
-        except Exception as e:
-            logger.error(f"Error stopping file monitor: {e}")
-
-    # Stop email ingestor
-    if _email_ingestor:
-        try:
-            _email_ingestor.stop_polling()
-            logger.info("Email ingestion worker stopped")
-        except Exception as e:
-            logger.error(f"Error stopping email ingestor: {e}")
-
-    # Stop autonomous agent loop
-    try:
-        from app.agents.autonomous_loop import stop_autonomous_loop
-
-        await stop_autonomous_loop()
-        logger.info("Autonomous agent loop stopped")
-    except Exception as e:
-        logger.error(f"Error stopping autonomous loop: {e}")
-
-    logger.info("Draining in-flight requests...")
-    # Grace period for in-flight requests to complete
-    await asyncio.sleep(5)
-    logger.info("Shutdown complete")
+# ─ Meta Endpoints ────────────────────────────────────────────────────────
 
 
 # ─ Meta Endpoints ────────────────────────────────────────────────────────

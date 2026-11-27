@@ -4,12 +4,12 @@ from __future__ import annotations
 import difflib
 import logging
 import uuid
-from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import and_, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.resume_version import ChangeType, ResumeVersion
 
 logger = logging.getLogger(__name__)
@@ -451,7 +451,7 @@ class ResumeVersioningService:
         current = await self.get_current_version(resume_id)
         if current:
             current.is_current = False
-            current.archived_at = datetime.utcnow()
+            current.archived_at = utcnow()
 
     def _calculate_quality_score(self, parsed_data: dict) -> float:
         """Calculate quality score for resume data."""

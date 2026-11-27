@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.resume import Resume
 from app.models.resume_version import ChangeType, ResumeVersion
 from app.services.resume_versioning_service import ContentDiff, ResumVersioningService
@@ -102,7 +103,7 @@ def sample_resume_version(sample_parsed_data, sample_raw_text, sample_user_id, s
         "work_experience": {"present": True, "item_count": 1},
     }
     version.change_type = ChangeType.upload
-    version.created_at = datetime.utcnow()
+    version.created_at = utcnow()
     version.archived_at = None
     return version
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(
         default="",
-        env="DATABASE_URL",
+        validation_alias=AliasChoices("DATABASE_URL"),
         description="PostgreSQL connection URL - required for production",
     )
 
@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     # Anthropic
     anthropic_api_key: str = Field(
         default="",
-        env="ANTHROPIC_API_KEY",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY"),
         description="Anthropic API key - required for production",
     )
     anthropic_model: str = "claude-sonnet-4-6"

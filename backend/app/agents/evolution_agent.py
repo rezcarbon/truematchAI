@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from app.core.clock import utcnow
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -347,7 +348,7 @@ class EvolutionAgent:
             Audit trail dict
         """
         return {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
             "evolution_agent": "EvolutionAgent v1.0",
             "outcome_id": str(outcome.id),
             "hiring_decision": outcome.hiring_decision,
@@ -370,7 +371,7 @@ class EvolutionAgent:
         """Calculate days since hire."""
         if not hire_date:
             return 0
-        return (datetime.utcnow() - hire_date).days
+        return (utcnow() - hire_date).days
 
 
 async def aggregate_evolution_metrics(db: AsyncSession) -> dict:

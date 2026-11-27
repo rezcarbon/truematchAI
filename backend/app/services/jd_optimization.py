@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime
+from app.core.clock import utcnow
 from typing import Optional
 
 from sqlalchemy import desc, select
@@ -137,7 +138,7 @@ class JDOptimizationService:
         return {
             "position_id": str(position_id),
             "jd_version_id": str(jd_version.id),
-            "analysis_timestamp": datetime.utcnow().isoformat(),
+            "analysis_timestamp": utcnow().isoformat(),
             "dimension_scores": dimension_scores,
             "overall_score": overall_score,
             "improvement_areas": improvement_areas,
@@ -303,7 +304,7 @@ class JDOptimizationService:
         # Generate detailed recommendations
         recommendations = {
             "position_id": str(position_id),
-            "analysis_timestamp": datetime.utcnow().isoformat(),
+            "analysis_timestamp": utcnow().isoformat(),
             "immediate_actions": [],
             "high_priority": [],
             "medium_priority": [],

@@ -17,6 +17,8 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+from app.core.clock import utcnow
+
 
 class UserRole(str, Enum):
     """User roles in the system"""
@@ -104,7 +106,7 @@ class PersonaProfile:
     # System Prompt Injection Points
     system_prompt_fragment: str  # Text to inject into system prompt
 
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
     version: int = 1
     enabled: bool = True
 
@@ -433,8 +435,8 @@ class ConversationContext:
     # Current persona
     active_persona: Optional[PersonaProfile] = None
 
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
 
 class PersonaDetector:
@@ -573,7 +575,7 @@ class PersonaSystem:
         context = self._get_or_create_context(user_id, user_role)
         context.current_objective = objective
         context.conversation_mode = mode
-        context.updated_at = datetime.utcnow()
+        context.updated_at = utcnow()
 
     def get_appropriate_persona(
         self,
@@ -597,7 +599,7 @@ class PersonaSystem:
         context = self._get_or_create_context(user_id, user_role)
         context.current_objective = objective
         context.conversation_mode = mode
-        context.updated_at = datetime.utcnow()
+        context.updated_at = utcnow()
 
         # Select persona based on role and objective
         persona = self._select_persona(user_role, objective)

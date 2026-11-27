@@ -1,16 +1,19 @@
-"""Saved jobs v3.0 enhancements with list management and recommendation tracking
+"""RETIRED: Saved jobs v3.0 enhancements - intentional no-op
 
 Revision ID: 0025
 Revises: 0024
 Create Date: 2026-07-08 00:00:00.000000
 
-Enhancements for v3.0:
-- Add recommendation engine integration tracking
-- Add job market insights (salary trends, market demand)
-- Add advanced list organization features
-- Add notification scheduling and analytics
-- Add query performance indices for job discovery flows
-- Include data safety backups before schema changes
+INTENTIONAL NO-OP REVISION (Recorded 2026-11-27)
+========================================================
+This revision is retained for chain integrity only. The v3.0 enhancements it was
+named for (is_pinned, is_visible) were never implemented in the SQLAlchemy models.
+The SavedJob model in the codebase does not declare these fields. Therefore, this
+migration has no meaningful upgrade or downgrade operations. It remains in the chain
+to preserve the commit history of migrations that depend on it (0026, 0027).
+
+Building the actual v3.0 features (resume-version diffing/pinning, saved-job lists,
+timeline stage durations) requires a separate product specification and feature work.
 """
 from alembic import op
 import sqlalchemy as sa
@@ -24,18 +27,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    """
-    Upgrade: Add v3.0 enhancements to saved jobs.
-
-    Note: This migration is a no-op for fresh databases (saved_jobs table is created
-    later in a different migration). For existing databases, it would add v3.0 columns.
-    This is safe to skip since the saved_jobs table doesn't exist yet in fresh installs.
-    """
-    pass  # No-op - saved_jobs is created by later migrations
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass
 
 
 def downgrade() -> None:
-    """
-    Downgrade: This is a no-op migration for fresh databases.
-    """
-    pass  # No-op downgrade for fresh database installs
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass

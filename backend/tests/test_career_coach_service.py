@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.resume_version import ResumeVersion
 from app.models.user import User
 from app.services.career_coach_service import (
@@ -98,7 +99,7 @@ def sample_resume_version(sample_resume_data):
     version.id = uuid.uuid4()
     version.user_id = uuid.uuid4()
     version.parsed_data = sample_resume_data
-    version.created_at = datetime.utcnow()
+    version.created_at = utcnow()
     return version
 
 

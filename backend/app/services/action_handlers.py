@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
@@ -51,7 +51,8 @@ class UploadActionParams(BaseModel):
     job_title: Optional[str] = Field(None, max_length=255, description="For JD uploads")
     jd_text: Optional[str] = Field(None, max_length=10000, description="For JD uploads")
 
-    @validator("filename")
+    @field_validator("filename", mode="after")
+    @classmethod
     def validate_filename(cls, v):
         """Validate filename doesn't contain path traversal."""
         if ".." in v or "/" in v or "\\" in v:
@@ -70,7 +71,8 @@ class AnalyzeActionParams(BaseModel):
         description="Must be: cv_analysis or jd_analysis",
     )
 
-    @validator("resume_id", "position_id", pre=True)
+    @field_validator("resume_id", "position_id", mode="before")
+    @classmethod
     def validate_uuid(cls, v):
         """Validate UUID format."""
         if v is None:
@@ -87,7 +89,7 @@ class RankActionParams(BaseModel):
 
     position_id: str = Field(..., description="Position UUID")
     candidate_ids: list[str] = Field(
-        ..., min_items=1, max_items=100, description="Candidate UUIDs (1-100)"
+        ..., min_length=1, max_length=100, description="Candidate UUIDs (1-100)"
     )
     criteria: str = Field(
         "skill_match",
@@ -95,7 +97,8 @@ class RankActionParams(BaseModel):
         description="Ranking criteria",
     )
 
-    @validator("position_id", "candidate_ids", pre=True)
+    @field_validator("position_id", "candidate_ids", mode="before")
+    @classmethod
     def validate_uuids(cls, v):
         """Validate UUID formats."""
         if isinstance(v, list):
@@ -125,7 +128,8 @@ class ScheduleActionParams(BaseModel):
     duration_minutes: int = Field(30, ge=15, le=480, description="Interview duration 15-480 min")
     location: Optional[str] = Field(None, max_length=255, description="Interview location/link")
 
-    @validator("application_id", pre=True)
+    @field_validator("application_id", mode="before")
+    @classmethod
     def validate_uuid(cls, v):
         """Validate UUID format."""
         try:
@@ -134,7 +138,8 @@ class ScheduleActionParams(BaseModel):
         except ValueError:
             raise ValueError(f"Invalid UUID format: {v}")
 
-    @validator("scheduled_time", pre=True)
+    @field_validator("scheduled_time", mode="before")
+    @classmethod
     def validate_datetime(cls, v):
         """Validate ISO8601 datetime."""
         try:
@@ -157,7 +162,8 @@ class ApproveActionParams(BaseModel):
     )
     reasoning: Optional[str] = Field(None, max_length=2000, description="Decision reasoning")
 
-    @validator("application_id", "assessment_id", "position_id", pre=True)
+    @field_validator("application_id", "assessment_id", "position_id", mode="before")
+    @classmethod
     def validate_uuids(cls, v):
         """Validate UUID format."""
         try:

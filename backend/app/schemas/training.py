@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.training import FeedbackType
 
@@ -29,6 +29,7 @@ class TrainingFeedbackCreate(BaseModel):
 
 class TrainingFeedbackResponse(TrainingFeedbackCreate):
     """Response schema for training feedback."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     outcome: Optional[str] = Field(None, description="hired, rejected, pending")
@@ -38,12 +39,10 @@ class TrainingFeedbackResponse(TrainingFeedbackCreate):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class CapabilityMappingResponse(BaseModel):
     """Response schema for capability mappings."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     cv_keyword: str = Field(..., description="CV keyword/phrase")
@@ -65,12 +64,10 @@ class CapabilityMappingResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class CredentialMappingResponse(BaseModel):
     """Response schema for credential mappings."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     credential: str = Field(..., description="Candidate credential")
@@ -90,12 +87,10 @@ class CredentialMappingResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class SuccessPatternResponse(BaseModel):
     """Response schema for success patterns."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     job_id: Optional[UUID] = Field(None, description="Job this pattern applies to")
@@ -127,12 +122,10 @@ class SuccessPatternResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class TrainingProgressResponse(BaseModel):
     """Response schema for training progress metrics."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     metric_name: str = Field(
@@ -152,12 +145,10 @@ class TrainingProgressResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class TrainingInsightResponse(BaseModel):
     """Response schema for insights."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     insight_type: str = Field(
@@ -185,9 +176,6 @@ class TrainingInsightResponse(BaseModel):
     is_trending: bool = Field(..., description="Is this a trending insight?")
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class VirtualBrainStateResponse(BaseModel):
@@ -218,8 +206,7 @@ class VirtualBrainStateResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TrainingStatsResponse(BaseModel):

@@ -19,7 +19,10 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.clock import utcnow
 from app.database import Base
+from app.models.analysis_result import AnalysisResult, AnalysisStatus
 from app.models.assessment import Assessment, AssessmentStatus, DecisionType
+from app.models.assessment_design import AssessmentDesign
+from app.models.candidate_match import CandidateMatch, MatchStatus
 from app.models.company import Company
 from app.models.hiring_outcome import HiringDecision, HiringOutcome
 from app.models.learning_metrics import CognitiveState
@@ -221,12 +224,44 @@ async def test_metrics_collector_calculates_tp_tn_fp_fn(
         updated_at=now,
     )
     test_db.add(assessment1)
+    await test_db.flush()
+
+    # Create assessment design and analysis result for candidate match
+    design1 = AssessmentDesign(
+        id=uuid.uuid4(),
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        agent_design={"questions": []},
+    )
+    test_db.add(design1)
+    await test_db.flush()
+
+    analysis1 = AnalysisResult(
+        id=uuid.uuid4(),
+        assessment_id=assessment1.id,
+        assessment_design_id=design1.id,
+        candidate_id=data["candidate1"].id,
+        position_id=data["position"].id,
+        status=AnalysisStatus.analysis_complete,
+    )
+    test_db.add(analysis1)
+    await test_db.flush()
+
+    match1 = CandidateMatch(
+        id=uuid.uuid4(),
+        analysis_result_id=analysis1.id,
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        status=MatchStatus.match_complete,
+    )
+    test_db.add(match1)
+    await test_db.flush()
 
     outcome1 = HiringOutcome(
         id=uuid.uuid4(),
         position_id=data["position"].id,
         candidate_id=data["candidate1"].id,
-        candidate_match_id=None,
+        candidate_match_id=match1.id,
         hiring_decision=HiringDecision.hired,
         decision_made_at=now,
         created_at=now,
@@ -247,12 +282,44 @@ async def test_metrics_collector_calculates_tp_tn_fp_fn(
         updated_at=now,
     )
     test_db.add(assessment2)
+    await test_db.flush()
+
+    # Create assessment design and analysis result for candidate match
+    design2 = AssessmentDesign(
+        id=uuid.uuid4(),
+        position_id=data["position"].id,
+        candidate_id=data["candidate2"].id,
+        agent_design={"questions": []},
+    )
+    test_db.add(design2)
+    await test_db.flush()
+
+    analysis2 = AnalysisResult(
+        id=uuid.uuid4(),
+        assessment_id=assessment2.id,
+        assessment_design_id=design2.id,
+        candidate_id=data["candidate2"].id,
+        position_id=data["position"].id,
+        status=AnalysisStatus.analysis_complete,
+    )
+    test_db.add(analysis2)
+    await test_db.flush()
+
+    match2 = CandidateMatch(
+        id=uuid.uuid4(),
+        analysis_result_id=analysis2.id,
+        position_id=data["position"].id,
+        candidate_id=data["candidate2"].id,
+        status=MatchStatus.match_complete,
+    )
+    test_db.add(match2)
+    await test_db.flush()
 
     outcome2 = HiringOutcome(
         id=uuid.uuid4(),
         position_id=data["position"].id,
         candidate_id=data["candidate2"].id,
-        candidate_match_id=None,
+        candidate_match_id=match2.id,
         hiring_decision=HiringDecision.not_hired,
         decision_made_at=now,
         created_at=now,
@@ -332,12 +399,43 @@ async def test_metrics_collector_role_breakdown(
         updated_at=now,
     )
     test_db.add(assessment)
+    await test_db.flush()
+
+    design = AssessmentDesign(
+        id=uuid.uuid4(),
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        agent_design={"questions": []},
+    )
+    test_db.add(design)
+    await test_db.flush()
+
+    analysis = AnalysisResult(
+        id=uuid.uuid4(),
+        assessment_id=assessment.id,
+        assessment_design_id=design.id,
+        candidate_id=data["candidate1"].id,
+        position_id=data["position"].id,
+        status=AnalysisStatus.analysis_complete,
+    )
+    test_db.add(analysis)
+    await test_db.flush()
+
+    match = CandidateMatch(
+        id=uuid.uuid4(),
+        analysis_result_id=analysis.id,
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        status=MatchStatus.match_complete,
+    )
+    test_db.add(match)
+    await test_db.flush()
 
     outcome = HiringOutcome(
         id=uuid.uuid4(),
         position_id=data["position"].id,
         candidate_id=data["candidate1"].id,
-        candidate_match_id=None,
+        candidate_match_id=match.id,
         hiring_decision=HiringDecision.hired,
         decision_made_at=now,
         created_at=now,
@@ -403,13 +501,44 @@ async def test_learning_pipeline_runs_all_steps(
             updated_at=now,
         )
         test_db.add(assessment)
+        await test_db.flush()
+
+        design = AssessmentDesign(
+            id=uuid.uuid4(),
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            agent_design={"questions": []},
+        )
+        test_db.add(design)
+        await test_db.flush()
+
+        analysis = AnalysisResult(
+            id=uuid.uuid4(),
+            assessment_id=assessment.id,
+            assessment_design_id=design.id,
+            candidate_id=candidate.id,
+            position_id=data["position"].id,
+            status=AnalysisStatus.analysis_complete,
+        )
+        test_db.add(analysis)
+        await test_db.flush()
+
+        match = CandidateMatch(
+            id=uuid.uuid4(),
+            analysis_result_id=analysis.id,
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            status=MatchStatus.match_complete,
+        )
+        test_db.add(match)
+        await test_db.flush()
 
         hired = score >= 60
         outcome = HiringOutcome(
             id=uuid.uuid4(),
             position_id=data["position"].id,
             candidate_id=candidate.id,
-            candidate_match_id=None,
+            candidate_match_id=match.id,
             hiring_decision=HiringDecision.hired if hired else HiringDecision.not_hired,
             decision_made_at=now,
             created_at=now,
@@ -475,12 +604,43 @@ async def test_learning_pipeline_skips_with_insufficient_feedback(
             updated_at=now,
         )
         test_db.add(assessment)
+        await test_db.flush()
+
+        design = AssessmentDesign(
+            id=uuid.uuid4(),
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            agent_design={"questions": []},
+        )
+        test_db.add(design)
+        await test_db.flush()
+
+        analysis = AnalysisResult(
+            id=uuid.uuid4(),
+            assessment_id=assessment.id,
+            assessment_design_id=design.id,
+            candidate_id=candidate.id,
+            position_id=data["position"].id,
+            status=AnalysisStatus.analysis_complete,
+        )
+        test_db.add(analysis)
+        await test_db.flush()
+
+        match = CandidateMatch(
+            id=uuid.uuid4(),
+            analysis_result_id=analysis.id,
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            status=MatchStatus.match_complete,
+        )
+        test_db.add(match)
+        await test_db.flush()
 
         outcome = HiringOutcome(
             id=uuid.uuid4(),
             position_id=data["position"].id,
             candidate_id=candidate.id,
-            candidate_match_id=None,
+            candidate_match_id=match.id,
             hiring_decision=HiringDecision.pending,
             created_at=now,
             updated_at=now,
@@ -544,12 +704,43 @@ async def test_learning_pipeline_updates_cognitive_state(
             updated_at=now,
         )
         test_db.add(assessment)
+        await test_db.flush()
+
+        design = AssessmentDesign(
+            id=uuid.uuid4(),
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            agent_design={"questions": []},
+        )
+        test_db.add(design)
+        await test_db.flush()
+
+        analysis = AnalysisResult(
+            id=uuid.uuid4(),
+            assessment_id=assessment.id,
+            assessment_design_id=design.id,
+            candidate_id=candidate.id,
+            position_id=data["position"].id,
+            status=AnalysisStatus.analysis_complete,
+        )
+        test_db.add(analysis)
+        await test_db.flush()
+
+        match = CandidateMatch(
+            id=uuid.uuid4(),
+            analysis_result_id=analysis.id,
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            status=MatchStatus.match_complete,
+        )
+        test_db.add(match)
+        await test_db.flush()
 
         outcome = HiringOutcome(
             id=uuid.uuid4(),
             position_id=data["position"].id,
             candidate_id=candidate.id,
-            candidate_match_id=None,
+            candidate_match_id=match.id,
             hiring_decision=HiringDecision.hired if score >= 60 else HiringDecision.not_hired,
             decision_made_at=now,
             created_at=now,
@@ -644,6 +835,138 @@ async def test_record_outcome_endpoint_requires_recruiter(
         await record_hiring_outcome(assessment.id, feedback, candidate, test_db)
 
 
+@pytest.mark.asyncio
+async def test_record_outcome_with_real_match_succeeds(
+    test_db: AsyncSession, setup_test_data: dict
+):
+    """Test that outcome is successfully recorded against a real candidate match."""
+    from app.api.v1.learning_feedback import record_hiring_outcome, RecordOutcomeRequest
+
+    data = setup_test_data
+    now = utcnow()
+
+    # Create assessment, design, analysis, and match
+    assessment = Assessment(
+        id=uuid.uuid4(),
+        resume_id=data["resume1"].id,
+        position_id=data["position"].id,
+        user_id=data["candidate1"].id,
+        status=AssessmentStatus.completed,
+        capability_score=75,
+        decision_type=DecisionType.approval,
+        created_at=now,
+        updated_at=now,
+    )
+    test_db.add(assessment)
+    await test_db.flush()
+
+    design = AssessmentDesign(
+        id=uuid.uuid4(),
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        agent_design={"questions": []},
+    )
+    test_db.add(design)
+    await test_db.flush()
+
+    analysis = AnalysisResult(
+        id=uuid.uuid4(),
+        assessment_id=assessment.id,
+        assessment_design_id=design.id,
+        candidate_id=data["candidate1"].id,
+        position_id=data["position"].id,
+        status=AnalysisStatus.analysis_complete,
+    )
+    test_db.add(analysis)
+    await test_db.flush()
+
+    match = CandidateMatch(
+        id=uuid.uuid4(),
+        analysis_result_id=analysis.id,
+        position_id=data["position"].id,
+        candidate_id=data["candidate1"].id,
+        status=MatchStatus.match_complete,
+    )
+    test_db.add(match)
+    await test_db.flush()
+
+    # Record outcome
+    feedback = RecordOutcomeRequest(
+        outcome="hired",
+        outcome_reason="Strong fit",
+    )
+
+    result = await record_hiring_outcome(
+        assessment.id, feedback, data["recruiter"], test_db
+    )
+
+    # Verify outcome was recorded
+    assert result.id is not None
+    assert result.assessment_id == assessment.id
+    assert result.outcome == "hired"
+
+    # Verify outcome in database uses the real match
+    from sqlalchemy import select as sql_select
+    stmt = sql_select(HiringOutcome).where(HiringOutcome.id == result.id)
+    db_result = await test_db.execute(stmt)
+    recorded_outcome = db_result.scalar_one()
+
+    assert recorded_outcome.candidate_match_id == match.id
+    assert recorded_outcome.candidate_id == data["candidate1"].id
+    assert recorded_outcome.position_id == data["position"].id
+
+
+@pytest.mark.asyncio
+async def test_record_outcome_no_match_raises_422(
+    test_db: AsyncSession, setup_test_data: dict
+):
+    """Test that recording outcome with no match raises 422."""
+    from app.api.v1.learning_feedback import record_hiring_outcome, RecordOutcomeRequest
+    from fastapi import HTTPException
+
+    data = setup_test_data
+    now = utcnow()
+
+    # Create assessment WITHOUT creating a match
+    assessment = Assessment(
+        id=uuid.uuid4(),
+        resume_id=data["resume1"].id,
+        position_id=data["position"].id,
+        user_id=data["candidate1"].id,
+        status=AssessmentStatus.completed,
+        capability_score=75,
+        decision_type=DecisionType.approval,
+        created_at=now,
+        updated_at=now,
+    )
+    test_db.add(assessment)
+    await test_db.flush()
+
+    # Try to record outcome
+    feedback = RecordOutcomeRequest(
+        outcome="hired",
+        outcome_reason="Test",
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await record_hiring_outcome(
+            assessment.id, feedback, data["recruiter"], test_db
+        )
+
+    # Verify 422 status and message
+    assert exc_info.value.status_code == 422
+    assert "No candidate match exists" in exc_info.value.detail
+
+    # Verify no outcome was recorded
+    from sqlalchemy import select as sql_select
+    stmt = sql_select(HiringOutcome).where(
+        HiringOutcome.candidate_id == data["candidate1"].id,
+        HiringOutcome.position_id == data["position"].id,
+    )
+    result = await test_db.execute(stmt)
+    assert result.scalar_one_or_none() is None
+
+
 # ─────────────────────────────────────────────────────────────────
 # Test: Integration
 # ─────────────────────────────────────────────────────────────────
@@ -692,13 +1015,44 @@ async def test_end_to_end_learning_cycle(
             updated_at=target_dt,
         )
         test_db.add(assessment)
+        await test_db.flush()
+
+        design = AssessmentDesign(
+            id=uuid.uuid4(),
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            agent_design={"questions": []},
+        )
+        test_db.add(design)
+        await test_db.flush()
+
+        analysis = AnalysisResult(
+            id=uuid.uuid4(),
+            assessment_id=assessment.id,
+            assessment_design_id=design.id,
+            candidate_id=candidate.id,
+            position_id=data["position"].id,
+            status=AnalysisStatus.analysis_complete,
+        )
+        test_db.add(analysis)
+        await test_db.flush()
+
+        match = CandidateMatch(
+            id=uuid.uuid4(),
+            analysis_result_id=analysis.id,
+            position_id=data["position"].id,
+            candidate_id=candidate.id,
+            status=MatchStatus.match_complete,
+        )
+        test_db.add(match)
+        await test_db.flush()
 
         hired = score >= 60
         outcome = HiringOutcome(
             id=uuid.uuid4(),
             position_id=data["position"].id,
             candidate_id=candidate.id,
-            candidate_match_id=None,
+            candidate_match_id=match.id,
             hiring_decision=HiringDecision.hired if hired else HiringDecision.not_hired,
             decision_made_at=target_dt,
             created_at=target_dt,
@@ -736,5 +1090,7 @@ __all__ = [
     "test_learning_orchestrator_task_exists",
     "test_learning_task_in_celery_beat_schedule",
     "test_record_outcome_endpoint_requires_recruiter",
+    "test_record_outcome_with_real_match_succeeds",
+    "test_record_outcome_no_match_raises_422",
     "test_end_to_end_learning_cycle",
 ]
