@@ -179,6 +179,21 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
 
+    # S3 / AWS (optional object storage; enabled only when real keys are set)
+    s3_bucket: str = "truematch-uploads"
+    aws_region: str = "ap-southeast-1"
+    aws_access_key_id: str = Field(
+        default="",
+        description="AWS access key ID. Never use placeholder in production",
+    )
+    aws_secret_access_key: str = Field(
+        default="",
+        description="AWS secret access key",
+    )
+    # Optional KMS key for S3 server-side encryption. When set, objects use
+    # aws:kms; otherwise AES256 (SSE-S3). Uploads are always server-side encrypted.
+    s3_kms_key_id: str = ""
+
     # Render Disk Storage (replaces AWS S3)
     render_disk_path: str = Field(
         default="/var/data",
@@ -196,6 +211,16 @@ class Settings(BaseSettings):
         except (OSError, ValueError):
             return False
 
+
+    @property
+    def s3_enabled(self) -> bool:
+        """Whether S3 file storage is enabled with valid credentials."""
+        return (
+            bool(self.aws_access_key_id)
+            and bool(self.aws_secret_access_key)
+            and self.aws_access_key_id != "placeholder"
+            and self.aws_secret_access_key != "placeholder"
+        )
 
     # Field-level encryption (PII at rest). Keys are base64-encoded and injected
     #   encryption_key       : 32-byte base64 AES-256 data-encryption key

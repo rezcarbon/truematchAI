@@ -91,6 +91,11 @@ async def check_singpass() -> bool:
         return False
 
 
+# Backwards-compatible alias: the pre-merge branch named the storage check
+# check_s3; the test harness patches it under that name.
+check_s3 = check_storage
+
+
 async def readiness() -> tuple[bool, dict[str, bool]]:
     """Check dependencies for readiness.
 
@@ -103,7 +108,7 @@ async def readiness() -> tuple[bool, dict[str, bool]]:
     components = {
         "database": await check_db(),
         "redis": await check_redis(),
-        "storage": await check_storage(),
+        "s3": await check_s3(),
         "llm": await check_llm(),
         "singpass": await check_singpass(),
     }
