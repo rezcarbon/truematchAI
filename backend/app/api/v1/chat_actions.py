@@ -112,6 +112,8 @@ async def confirm_action(
                 user,
                 db,
                 autonomous=True,  # Execute it now
+                approved=True,  # The user confirmed this action in chat —
+                # that confirmation is the A2 approval evidence.
             )
 
             # Persist the new action status back onto the stored message so the
