@@ -4,18 +4,18 @@ Captures daily model performance, accuracy metrics, and learning progression.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Date,
-    DateTime,
     Float,
     Index,
     Integer,
     String,
 )
-from sqlalchemy.dialects.postgresql import JSON, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSON
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -43,9 +43,9 @@ class AssessmentMetrics(Base, TimestampMixin):
     )
 
     # Date and model version
-    metric_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    metric_date: Mapped[date] = mapped_column(Date, nullable=False)
     model_version: Mapped[str] = mapped_column(
-        String(32), nullable=False, index=True, comment="v1, v2, v3..."
+        String(32), nullable=False, comment="v1, v2, v3..."
     )
 
     # Aggregate counts
@@ -139,7 +139,7 @@ class CognitiveState(Base, TimestampMixin):
 
     # System-level cognitive state (agent_type="system")
     agent_type: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="system", index=True
+        String(64), nullable=False, default="system"
     )
 
     # Decision weights per capability component
@@ -236,10 +236,10 @@ class CognitiveEvolutionLog(Base, TimestampMixin):
 
     # What changed
     agent_type: Mapped[str] = mapped_column(
-        String(64), nullable=False, index=True, comment="system, role-specific, etc."
+        String(64), nullable=False, comment="system, role-specific, etc."
     )
     event_type: Mapped[str] = mapped_column(
-        String(64), nullable=False, index=True, comment="threshold_adjusted, bias_corrected, pattern_learned"
+        String(64), nullable=False, comment="threshold_adjusted, bias_corrected, pattern_learned"
     )
 
     # State snapshots (before and after)

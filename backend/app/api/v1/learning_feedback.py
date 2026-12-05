@@ -15,12 +15,13 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, select
 
 from app.core.clock import utcnow
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.deps import CurrentUser, DBSession
-from app.models.assessment import Assessment, DecisionType
+from app.models.assessment import Assessment
+from app.models.candidate_match import CandidateMatch
 from app.models.hiring_outcome import HiringDecision, HiringOutcome, PerformanceRating
 from app.models.learning_metrics import AssessmentMetrics
 from app.models.position import Position
@@ -206,6 +207,34 @@ async def record_hiring_outcome(
     # Determine if hired
     hired = decision in (HiringDecision.hired, HiringDecision.offer_declined)
 
+    # Find the real CandidateMatch for this candidate and position
+    if not existing:
+        stmt = select(CandidateMatch).where(
+            CandidateMatch.candidate_id == assessment.user_id,
+            CandidateMatch.position_id == assessment.position_id,
+        )
+        result = await db.execute(stmt)
+        matches = result.scalars().all()
+
+        if not matches:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="No candidate match exists for this assessment. "
+                "The candidate-position match must be evaluated before recording an outcome.",
+            )
+
+        # If multiple matches exist, use the most recent one
+        if len(matches) > 1:
+            logger.info(
+                f"Multiple matches found for candidate {assessment.user_id} "
+                f"and position {assessment.position_id}. Using most recent."
+            )
+            match = max(matches, key=lambda m: m.created_at)
+        else:
+            match = matches[0]
+
+        candidate_match_id = match.id
+
     # Create or update HiringOutcome
     if existing:
         outcome = existing
@@ -213,7 +242,7 @@ async def record_hiring_outcome(
         outcome = HiringOutcome(
             position_id=assessment.position_id,
             candidate_id=assessment.user_id,
-            candidate_match_id=uuid.uuid4(),  # Placeholder
+            candidate_match_id=candidate_match_id,
         )
         db.add(outcome)
 

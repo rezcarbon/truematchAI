@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BatchUploadResponse(BaseModel):
@@ -81,6 +81,16 @@ class ListVersionsResponse(BaseModel):
 
 class CreateVersionRequest(BaseModel):
     """Request to create a new resume version."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "change_type": "ai_enhancement",
+                "change_summary": "Enhanced with AI-generated bullet points",
+                "change_metadata": {"enhancement_type": "bullet_points", "sections_modified": 3}
+            }
+        }
+    )
+
     change_type: str = Field(
         default="edit",
         description="Type of change: upload/edit/ai_enhancement/import"
@@ -95,40 +105,24 @@ class CreateVersionRequest(BaseModel):
         description="Additional metadata about the change"
     )
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "change_type": "ai_enhancement",
-                "change_summary": "Enhanced with AI-generated bullet points",
-                "change_metadata": {"enhancement_type": "bullet_points", "sections_modified": 3}
-            }
-        }
-
 
 class RevertVersionRequest(BaseModel):
     """Request to revert to a previous version."""
-    reason: Optional[str] = Field(None, max_length=512, description="Reason for reverting")
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "reason": "Previous version had better formatting"
             }
         }
+    )
+
+    reason: Optional[str] = Field(None, max_length=512, description="Reason for reverting")
 
 
 class VersionComparisonResponse(BaseModel):
     """Response comparing two resume versions."""
-    version_1_id: UUID = Field(..., description="First version ID")
-    version_2_id: UUID = Field(..., description="Second version ID")
-    unified_diff: str = Field(..., description="Unified diff format")
-    summary: dict = Field(..., description="Summary of changes")
-    quality_delta: Optional[float] = Field(None, description="Change in quality score")
-    completeness_delta: Optional[int] = Field(None, description="Change in completeness %")
-    sections_changed: list[str] = Field(default_factory=list, description="Sections that changed")
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "version_1_id": "550e8400-e29b-41d4-a716-446655440000",
                 "version_2_id": "550e8400-e29b-41d4-a716-446655440001",
@@ -139,3 +133,12 @@ class VersionComparisonResponse(BaseModel):
                 "sections_changed": ["experience", "skills"]
             }
         }
+    )
+
+    version_1_id: UUID = Field(..., description="First version ID")
+    version_2_id: UUID = Field(..., description="Second version ID")
+    unified_diff: str = Field(..., description="Unified diff format")
+    summary: dict = Field(..., description="Summary of changes")
+    quality_delta: Optional[float] = Field(None, description="Change in quality score")
+    completeness_delta: Optional[int] = Field(None, description="Change in completeness %")
+    sections_changed: list[str] = Field(default_factory=list, description="Sections that changed")

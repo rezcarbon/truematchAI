@@ -11,12 +11,12 @@ Analyzes hiring outcomes and:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
-from uuid import UUID
+from datetime import datetime
+from app.core.clock import utcnow
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.hiring_outcome import HiringOutcome, HiringDecision
+from app.models.hiring_outcome import HiringOutcome
 
 logger = logging.getLogger("truematch.evolution_agent")
 
@@ -228,14 +228,15 @@ class EvolutionAgent:
         suspected = []
 
         # Check if prediction was wrong - could indicate bias
-        if not accuracy["prediction_correct"]:
-            if outcome.hired and accuracy["match_score_variance"] > 30:
+        if not accuracy.get("prediction_correct", False):
+            match_variance = accuracy.get("match_score_variance", 0)
+            if outcome.hired and match_variance > 30:
                 suspected.append("Under-rated candidate who succeeded")
-            elif not outcome.hired and accuracy["match_score_variance"] > 30:
+            elif not outcome.hired and match_variance > 30:
                 suspected.append("Over-rated candidate who would fail")
 
         # Red flags analysis
-        red_flags = outcome.actual_performance_vs_prediction.get("factors", [])
+        red_flags = outcome.actual_performance_vs_prediction.get("factors", []) if outcome.actual_performance_vs_prediction else []
         if "red_flags_cited" in str(red_flags):
             concerns.append("Red flags may have been biased")
 
@@ -347,7 +348,7 @@ class EvolutionAgent:
             Audit trail dict
         """
         return {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
             "evolution_agent": "EvolutionAgent v1.0",
             "outcome_id": str(outcome.id),
             "hiring_decision": outcome.hiring_decision,
@@ -370,7 +371,7 @@ class EvolutionAgent:
         """Calculate days since hire."""
         if not hire_date:
             return 0
-        return (datetime.utcnow() - hire_date).days
+        return (utcnow() - hire_date).days
 
 
 async def aggregate_evolution_metrics(db: AsyncSession) -> dict:

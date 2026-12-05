@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import io
 from datetime import datetime
-from typing import Optional
+from app.core.clock import utcnow
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AgentConfig, AgentConfigVersion
-from app.services.agent_config_service import AgentConfigService
+from app.models import AgentConfig
 from app.services.agent_config_governance import AgentConfigGovernance
+from app.services.agent_config_service import AgentConfigService
 
 
 class AgentConfigExportService:
@@ -29,11 +29,17 @@ class AgentConfigExportService:
 
         Uses reportlab for PDF generation (lightweight, no external dependencies).
         """
-        from reportlab.lib.pagesizes import letter, A4
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-        from reportlab.lib.units import inch
-        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
         from reportlab.lib import colors
+        from reportlab.lib.pagesizes import letter
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import inch
+        from reportlab.platypus import (
+            Paragraph,
+            SimpleDocTemplate,
+            Spacer,
+            Table,
+            TableStyle,
+        )
 
         # Fetch config and validation
         config = await self.config_service.get_config_by_id(config_id)
@@ -44,7 +50,7 @@ class AgentConfigExportService:
             config_id, config.version_number
         )
         if not version:
-            raise ValueError(f"Version not found")
+            raise ValueError("Version not found")
 
         checklist = await self.governance.get_approval_checklist(config, version)
 
@@ -97,7 +103,7 @@ class AgentConfigExportService:
             ["Role:", checklist["role"]],
             ["Created By:", checklist["created_by"]],
             ["Submitted At:", checklist["submitted_at"] or "Not submitted"],
-            ["Generated:", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")],
+            ["Generated:", utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")],
         ]
         metadata_table = Table(metadata_data, colWidths=[2 * inch, 4 * inch])
         metadata_table.setStyle(
@@ -235,7 +241,7 @@ class AgentConfigExportService:
 
     def generate_filename(self, config: AgentConfig) -> str:
         """Generate a descriptive filename for exports."""
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = utcnow().strftime("%Y%m%d_%H%M%S")
         name = config.name.lower().replace(" ", "_")
         return f"agent_config_{name}_v{config.version_number}_{timestamp}"
 

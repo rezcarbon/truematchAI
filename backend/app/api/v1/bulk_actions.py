@@ -3,16 +3,16 @@ Bulk operations API endpoints for candidates
 Handles: stage updates, tag assignment, interview scheduling, rejections
 """
 
+import logging
 from typing import List
 from uuid import UUID
-from app.core.clock import utcnow
-import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import get_db, get_current_recruiter
+from app.core.clock import utcnow
+from app.deps import get_current_recruiter, get_db
 from app.models import Application
 
 logger = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ async def bulk_update_stage(
             logger.error(f"Failed to create bulk update notifications: {str(e)}")
             # Don't fail the update if notifications fail
 
-        return BulkActionResponse(successful=successful, failed=failed).dict()
+        return BulkActionResponse(successful=successful, failed=failed).model_dump()
 
     except HTTPException:
         raise
@@ -200,7 +200,7 @@ async def bulk_update_tags(
             extra={"user_id": str(current_user.id)}
         )
 
-        return BulkActionResponse(successful=successful, failed=failed).dict()
+        return BulkActionResponse(successful=successful, failed=failed).model_dump()
 
     except HTTPException:
         raise
@@ -294,7 +294,7 @@ async def bulk_schedule_interviews(
             extra={"user_id": str(current_user.id)}
         )
 
-        return BulkActionResponse(successful=successful, failed=failed).dict()
+        return BulkActionResponse(successful=successful, failed=failed).model_dump()
 
     except HTTPException:
         raise
@@ -351,7 +351,7 @@ async def bulk_reject_candidates(
             extra={"user_id": str(current_user.id)}
         )
 
-        return BulkActionResponse(successful=successful, failed=failed).dict()
+        return BulkActionResponse(successful=successful, failed=failed).model_dump()
 
     except HTTPException:
         raise

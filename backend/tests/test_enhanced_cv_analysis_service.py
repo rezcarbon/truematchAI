@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import utcnow
 from app.models.cv_analysis import (
     CVAnalysisRequest,
     CVAnalysisStatus,
@@ -15,14 +16,14 @@ from app.models.cv_analysis import (
 )
 from app.models.resume_version import ResumeVersion
 from app.services.enhanced_cv_analysis_service import (
-    EnhancedCVAnalysisService,
-    SkillWithEvidence,
-    SkillGapWithLearning,
-    MarketCompetitiveness,
     ActionableRecommendation,
+    EnhancedCVAnalysisResult,
+    EnhancedCVAnalysisService,
     EvidenceLink,
     EvidenceSource,
-    EnhancedCVAnalysisResult,
+    MarketCompetitiveness,
+    SkillGapWithLearning,
+    SkillWithEvidence,
 )
 
 
@@ -105,7 +106,7 @@ def sample_resume_version(sample_parsed_resume):
     version.user_id = uuid.uuid4()
     version.parsed_data = sample_parsed_resume
     version.is_current = True
-    version.created_at = datetime.utcnow()
+    version.created_at = utcnow()
     return version
 
 
@@ -276,10 +277,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_get_analysis_request(self, enhanced_cv_service, sample_cv_request):
         """Test getting analysis request."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=sample_cv_request
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=sample_cv_request)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         result = await enhanced_cv_service._get_analysis_request(sample_cv_request.id)
 
@@ -467,10 +467,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_analyze_cv_enhanced_not_found(self, enhanced_cv_service):
         """Test analyze_cv_enhanced with non-existent request."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=None
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=None)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         with pytest.raises(ValueError):
             await enhanced_cv_service.analyze_cv_enhanced(uuid.uuid4())
@@ -478,10 +477,9 @@ class TestEnhancedCVAnalysisService:
     @pytest.mark.asyncio
     async def test_analyze_cv_enhanced_unauthorized(self, enhanced_cv_service, sample_cv_request):
         """Test analyze_cv_enhanced with unauthorized user."""
-        enhanced_cv_service.db.execute = AsyncMock()
-        enhanced_cv_service.db.execute.return_value.scalars.return_value.first = MagicMock(
-            return_value=sample_cv_request
-        )
+        mock_result = MagicMock()
+        mock_result.scalars.return_value.first = MagicMock(return_value=sample_cv_request)
+        enhanced_cv_service.db.execute = AsyncMock(return_value=mock_result)
 
         with pytest.raises(ValueError, match="Unauthorized"):
             await enhanced_cv_service.analyze_cv_enhanced(

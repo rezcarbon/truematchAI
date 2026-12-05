@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PerformanceDetailsData(BaseModel):
@@ -43,6 +43,7 @@ class BiasSignalsData(BaseModel):
 
 class HiringOutcomeResponse(BaseModel):
     """Full hiring outcome response."""
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     candidate_match_id: UUID
@@ -69,9 +70,6 @@ class HiringOutcomeResponse(BaseModel):
     recruiter_notes: Optional[str] = None
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class HiringOutcomeRecordRequest(BaseModel):

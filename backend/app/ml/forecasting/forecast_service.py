@@ -209,5 +209,18 @@ class ForecastService:
             "confidence": 0.5,  # Low confidence for fallback
         }
 
+    def _infer_level_from_position(self, position) -> str:
+        """Infer seniority level from position title."""
+        title = position.title.lower() if hasattr(position, 'title') else ""
+
+        if any(word in title for word in ['principal', 'architect', 'lead']):
+            return "principal"
+        elif any(word in title for word in ['senior', 'sr']):
+            return "senior"
+        elif any(word in title for word in ['mid', 'mid-level', 'intermediate']):
+            return "mid"
+        else:
+            return "junior"
+
 
 __all__ = ["ForecastService"]

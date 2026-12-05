@@ -1,28 +1,30 @@
 """Request and response schemas for JD simulation."""
 from __future__ import annotations
 
-from uuid import UUID
-from pydantic import BaseModel, Field
 from typing import Optional
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.jd_simulation import JDSimulationStatus, SimulationType
 
 
 class JDSimulationStartRequest(BaseModel):
     """Request to start a JD simulation."""
-    position_id: Optional[UUID] = Field(None, description="UUID of existing position to analyze")
-    jd_text: Optional[str] = Field(None, description="Pasted JD text if creating new")
-    simulation_type: SimulationType = Field(..., description="Type of simulation to run")
-    target_candidate_profile: Optional[dict] = Field(None, description="Optional candidate profile to test against")
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "examples": [{
                 "position_id": None,
                 "jd_text": "Senior Backend Engineer...",
                 "simulation_type": "requirement_fit"
             }]
         }
+    )
+
+    position_id: Optional[UUID] = Field(None, description="UUID of existing position to analyze")
+    jd_text: Optional[str] = Field(None, description="Pasted JD text if creating new")
+    simulation_type: SimulationType = Field(..., description="Type of simulation to run")
+    target_candidate_profile: Optional[dict] = Field(None, description="Optional candidate profile to test against")
 
 
 class JDSimulationStartResponse(BaseModel):
@@ -126,18 +128,19 @@ class PaginatedJDSimulationList(BaseModel):
 
 class DetailedJDAnalysisRequest(BaseModel):
     """Request for detailed JD analysis."""
-    jd_text: str = Field(..., min_length=10, description="Job description text to analyze")
-    position_title: Optional[str] = Field(None, description="Job title for context")
-    target_seniority: Optional[str] = Field(None, description="Target seniority level (junior/mid/senior/lead)")
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "jd_text": "Senior Backend Engineer with 5+ years...",
                 "position_title": "Senior Backend Engineer",
                 "target_seniority": "senior"
             }
         }
+    )
+
+    jd_text: str = Field(..., min_length=10, description="Job description text to analyze")
+    position_title: Optional[str] = Field(None, description="Job title for context")
+    target_seniority: Optional[str] = Field(None, description="Target seniority level (junior/mid/senior/lead)")
 
 
 class DetailedJDAnalysisResponse(BaseModel):
@@ -150,16 +153,17 @@ class DetailedJDAnalysisResponse(BaseModel):
 
 class SuggestionAcceptanceRequest(BaseModel):
     """Request to accept and apply a JD suggestion."""
-    suggestion_id: str = Field(..., description="ID of the suggestion to accept")
-    modified_text: str = Field(..., min_length=10, description="Modified JD text after applying suggestion")
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "suggestion_id": "sugg-001",
                 "modified_text": "Improved job description text..."
             }
         }
+    )
+
+    suggestion_id: str = Field(..., description="ID of the suggestion to accept")
+    modified_text: str = Field(..., min_length=10, description="Modified JD text after applying suggestion")
 
 
 class SuggestionAcceptanceResponse(BaseModel):
@@ -171,18 +175,8 @@ class SuggestionAcceptanceResponse(BaseModel):
 
 class SimulationHistoryItem(BaseModel):
     """Item in simulation history list."""
-    simulation_id: UUID
-    position_id: Optional[UUID] = None
-    position_title: Optional[str] = None
-    jd_text_preview: str = Field(..., description="First 200 chars of JD")
-    simulation_type: SimulationType
-    status: JDSimulationStatus
-    quality_score: Optional[int] = None
-    created_at: str
-    completed_at: Optional[str] = None
-
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "simulation_id": "550e8400-e29b-41d4-a716-446655440000",
                 "position_title": "Senior Engineer",
@@ -194,6 +188,17 @@ class SimulationHistoryItem(BaseModel):
                 "completed_at": "2026-06-03T10:45:00Z"
             }
         }
+    )
+
+    simulation_id: UUID
+    position_id: Optional[UUID] = None
+    position_title: Optional[str] = None
+    jd_text_preview: str = Field(..., description="First 200 chars of JD")
+    simulation_type: SimulationType
+    status: JDSimulationStatus
+    quality_score: Optional[int] = None
+    created_at: str
+    completed_at: Optional[str] = None
 
 
 class PaginatedSimulationHistory(BaseModel):

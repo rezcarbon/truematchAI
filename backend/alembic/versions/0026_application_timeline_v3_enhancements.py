@@ -1,17 +1,19 @@
-"""Application tracking v3.0 enhancements with detailed timeline and assessment integration
+"""RETIRED: Application timeline v3.0 enhancements - intentional no-op
 
 Revision ID: 0026
 Revises: 0025
 Create Date: 2026-07-08 00:00:00.000000
 
-Enhancements for v3.0:
-- Add comprehensive application timeline tracking with SLA monitoring
-- Integrate assessment results into application lifecycle
-- Add pipeline stage progression metrics
-- Add extended engagement analytics
-- Add assessment linking and score tracking
-- Include data safety backups and batch migration helpers
-- Optimize indices for funnel analysis and reporting
+INTENTIONAL NO-OP REVISION (Recorded 2026-11-27)
+========================================================
+This revision is retained for chain integrity only. The v3.0 enhancements it was
+named for (stage_duration_seconds, assessment_version, sections_changed, overall_confidence)
+were never implemented in the SQLAlchemy models. No models in the codebase declare these
+fields. Therefore, this migration has no meaningful upgrade or downgrade operations. It
+remains in the chain to preserve the commit history of migrations that depend on it (0027).
+
+Building the actual v3.0 features (resume-version diffing/pinning, saved-job lists,
+timeline stage durations) requires a separate product specification and feature work.
 """
 from alembic import op
 import sqlalchemy as sa
@@ -25,18 +27,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    """
-    Upgrade: Add v3.0 enhancements to application tracking.
-
-    Note: This migration is a no-op for fresh databases (assessments table is created
-    later in a different migration). For existing databases, it would add v3.0 columns.
-    This is safe to skip since the assessments table doesn't exist yet in fresh installs.
-    """
-    pass  # No-op - assessments is created by later migrations
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass
 
 
 def downgrade() -> None:
-    """
-    Downgrade: This is a no-op migration for fresh databases.
-    """
-    pass  # No-op downgrade for fresh database installs
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass

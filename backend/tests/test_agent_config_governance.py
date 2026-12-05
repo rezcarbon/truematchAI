@@ -1,10 +1,10 @@
 """Unit tests for agent configuration governance."""
-import pytest
 from uuid import uuid4
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import User, UserRole, AgentConfig, AgentConfigVersion
+from app.models import User, UserRole
 from app.services.agent_config_governance import AgentConfigGovernance
 from app.services.agent_config_service import AgentConfigService
 
@@ -61,21 +61,14 @@ class TestAgentConfigGovernance:
         assert permitted is False
         assert reason is not None
 
-    async def test_config_creator_can_update_draft(self, db_session: AsyncSession):
+    async def test_config_creator_can_update_draft(self, db_session: AsyncSession, company, recruiter_user):
         """Config creator can update their DRAFT configs."""
         governance = AgentConfigGovernance(db_session)
         service = AgentConfigService(db_session)
 
-        user_id = uuid4()
-        user = User(
-            id=user_id,
-            role=UserRole.recruiter,
-            email="recruiter@example.com",
-        )
-
         # Create config
         config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Test",
@@ -83,30 +76,33 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=user_id,
+            created_by_id=recruiter_user.id,
         )
 
         # Check permission
-        permitted, reason = await governance.check_update_permission(user, config)
+        permitted, reason = await governance.check_update_permission(recruiter_user, config)
         assert permitted is True
 
-    async def test_non_creator_cannot_update_draft(self, db_session: AsyncSession):
+    async def test_non_creator_cannot_update_draft(self, db_session: AsyncSession, company, recruiter_user):
         """Non-creators cannot update DRAFT configs (unless admin)."""
         governance = AgentConfigGovernance(db_session)
         service = AgentConfigService(db_session)
 
-        creator_id = uuid4()
-        other_user_id = uuid4()
-
-        other_user = User(
-            id=other_user_id,
-            role=UserRole.recruiter,
+        # Create another recruiter user for testing
+        from app.models.user import User as UserModel
+        other_user = UserModel(
+            id=uuid4(),
             email="other@example.com",
+            password_hash="hash",
+            role="recruiter",
+            company_id=company.id,
         )
+        db_session.add(other_user)
+        await db_session.commit()
 
-        # Create config as different user
+        # Create config as first recruiter
         config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Test",
@@ -114,10 +110,10 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=creator_id,
+            created_by_id=recruiter_user.id,
         )
 
-        # Check permission
+        # Check permission from other user
         permitted, reason = await governance.check_update_permission(
             other_user, config
         )
@@ -152,14 +148,14 @@ class TestAgentConfigGovernance:
         assert permitted is False
 
     async def test_config_validation_detects_dangerous_patterns(
-        self, db_session: AsyncSession
+        self, db_session: AsyncSession, company, recruiter_user
     ):
         """Config validation catches dangerous instruction patterns."""
         governance = AgentConfigGovernance(db_session)
         service = AgentConfigService(db_session)
 
         config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Malicious",
@@ -167,7 +163,7 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=uuid4(),
+            created_by_id=recruiter_user.id,
         )
 
         validation = await governance.validate_config_safety(config)
@@ -177,14 +173,14 @@ class TestAgentConfigGovernance:
         assert validation["fairness_score"] < 100
 
     async def test_config_validation_warns_on_pii(
-        self, db_session: AsyncSession
+        self, db_session: AsyncSession, company, recruiter_user
     ):
         """Config validation warns if instructions mention PII terms."""
         governance = AgentConfigGovernance(db_session)
         service = AgentConfigService(db_session)
 
         config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Test",
@@ -192,7 +188,7 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=uuid4(),
+            created_by_id=recruiter_user.id,
         )
 
         validation = await governance.validate_config_safety(config)
@@ -200,7 +196,7 @@ class TestAgentConfigGovernance:
         assert len(validation["warnings"]) > 0
 
     async def test_config_validation_scores_fairness(
-        self, db_session: AsyncSession
+        self, db_session: AsyncSession, company, recruiter_user
     ):
         """Config validation scores fairness awareness."""
         governance = AgentConfigGovernance(db_session)
@@ -208,7 +204,7 @@ class TestAgentConfigGovernance:
 
         # Config with fairness language
         fair_config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Fair",
@@ -216,12 +212,12 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=uuid4(),
+            created_by_id=recruiter_user.id,
         )
 
         # Config without fairness language
         unfair_config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Unfair",
@@ -229,7 +225,7 @@ class TestAgentConfigGovernance:
             tools_enabled=[],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=uuid4(),
+            created_by_id=recruiter_user.id,
         )
 
         fair_validation = await governance.validate_config_safety(fair_config)
@@ -238,14 +234,14 @@ class TestAgentConfigGovernance:
         assert fair_validation["fairness_score"] > unfair_validation["fairness_score"]
 
     async def test_approval_checklist_structure(
-        self, db_session: AsyncSession
+        self, db_session: AsyncSession, company, recruiter_user
     ):
         """Approval checklist has all required fields."""
         governance = AgentConfigGovernance(db_session)
         service = AgentConfigService(db_session)
 
         config = await service.create_config(
-            company_id=uuid4(),
+            company_id=company.id,
             agent_type="recruiter",
             role="recruiter",
             name="Test",
@@ -253,7 +249,7 @@ class TestAgentConfigGovernance:
             tools_enabled=["analyze", "rank"],
             tool_parameters={},
             agent_parameters={},
-            created_by_id=uuid4(),
+            created_by_id=recruiter_user.id,
             description="Test config",
         )
 

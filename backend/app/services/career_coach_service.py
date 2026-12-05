@@ -13,17 +13,18 @@ import asyncio
 import json
 import logging
 import uuid
-from dataclasses import dataclass, field, asdict
-from datetime import datetime, timedelta
-from typing import Optional, Any
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+from typing import Optional
 
 from anthropic import AsyncAnthropic
-from sqlalchemy import select, desc
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.models.user import User
+from app.core.clock import utcnow
 from app.models.resume_version import ResumeVersion
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +135,7 @@ class CoachingMessage:
 
     role: str  # assistant or user
     content: str
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=utcnow)
     feedback: Optional[str] = None
     resources_suggested: list[str] = field(default_factory=list)
 
@@ -161,7 +162,7 @@ class ConversationSummary:
     resources_recommended: list[str] = field(default_factory=list)
     sentiment: str = "neutral"  # positive, neutral, negative
     next_steps: str = ""
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
     message_count: int = 0
 
     def to_dict(self) -> dict:
@@ -691,7 +692,7 @@ Provide JSON response with:
         strengths = []
 
         skills = parsed_data.get("skills", [])
-        if len(skills) >= 10:
+        if skills and len(skills) >= 10:
             strengths.append("Diverse technical skills")
 
         certifications = parsed_data.get("certifications", [])
@@ -699,7 +700,7 @@ Provide JSON response with:
             strengths.append("Professional certifications")
 
         work_exp = parsed_data.get("work_experience", [])
-        if len(work_exp) >= 5:
+        if work_exp and len(work_exp) >= 5:
             strengths.append("Extensive work experience")
 
         education = parsed_data.get("education", [])

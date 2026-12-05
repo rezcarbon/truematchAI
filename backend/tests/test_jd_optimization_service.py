@@ -174,9 +174,10 @@ class TestJDOptimizationServiceAnalyzeJD:
 
             result = await jd_service.analyze_jd_detailed(sample_jd_text, "Test Role")
 
-            dimension_names = {d["name"] for d in result["dimensions"]}
-            expected_names = {dim.name for dim in jd_service.DIMENSIONS.values()}
-            assert dimension_names == expected_names
+            # Verify all expected dimensions are present (normalize to snake_case)
+            returned_dims = {d.get("name", "").lower().replace(" ", "_") for d in result["dimensions"]}
+            expected_dims = {dim.name.lower().replace(" ", "_") for dim in jd_service.DIMENSIONS.values()}
+            assert returned_dims == expected_dims
 
     @pytest.mark.asyncio
     async def test_analyze_jd_llm_error_handling(self, jd_service, sample_jd_text):

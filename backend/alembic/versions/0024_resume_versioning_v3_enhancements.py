@@ -1,15 +1,20 @@
-"""Resume versioning v3.0 enhancements with differential tracking and comparison
+"""RETIRED: Resume versioning v3.0 enhancements - intentional no-op
 
 Revision ID: 0024
 Revises: 0023
 Create Date: 2026-07-08 00:00:00.000000
 
-Enhancements for v3.0:
-- Add differential/diff storage for efficient version comparison
-- Add visibility controls for version management
-- Add version tagging and annotations
-- Add performance indices for common query patterns
-- Include backup safety checks before schema changes
+INTENTIONAL NO-OP REVISION (Recorded 2026-11-27)
+========================================================
+This revision is retained for chain integrity only. The v3.0 enhancements it was
+named for (assessment_version, content_diff, is_pinned, is_visible, sections_changed)
+were never implemented in the SQLAlchemy models. The only v3.0 column that exists
+in models is content_diff (in resume_version). Therefore, this migration has no
+meaningful upgrade or downgrade operations. It remains in the chain to preserve
+the commit history of migrations that depend on it (0025, 0026, 0027).
+
+Building the actual v3.0 features (resume-version diffing/pinning, saved-job lists,
+timeline stage durations) requires a separate product specification and feature work.
 """
 from alembic import op
 import sqlalchemy as sa
@@ -23,18 +28,10 @@ depends_on = None
 
 
 def upgrade() -> None:
-    """
-    Upgrade: Add v3.0 enhancements to resume versioning.
-
-    Note: This migration is a no-op for fresh databases (resume_versions table is created
-    later in a different migration). For existing databases, it would add v3.0 columns.
-    This is safe to skip since the resume_versions table doesn't exist yet in fresh installs.
-    """
-    pass  # No-op - resume_versions is created by later migrations
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass
 
 
 def downgrade() -> None:
-    """
-    Downgrade: This is a no-op migration for fresh databases.
-    """
-    pass  # No-op downgrade for fresh database installs
+    """No-op: v3.0 enhancements were never implemented in models."""
+    pass

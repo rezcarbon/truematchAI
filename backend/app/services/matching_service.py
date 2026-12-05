@@ -10,8 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.matching_agent import MatchingAgent
 from app.models.analysis_result import AnalysisResult
 from app.models.candidate_match import CandidateMatch, MatchStatus
-from app.models.position import Position
-from app.models.resume import Resume
 
 logger = logging.getLogger("truematch.matching_service")
 
@@ -165,7 +163,7 @@ class MatchingService:
             raise ValueError(f"Match {match_id} already reviewed")
 
         match.recruiter_reviewed = True
-        match.recruiter_review_at = __import__("datetime").datetime.utcnow()
+        match.recruiter_review_at = __import__("datetime").utcnow()
         match.recruiter_notes = notes
         match.status = MatchStatus.ranked
 
