@@ -36,6 +36,8 @@ class FrontDoorOrchestrator:
         self.interrogation_answers: dict[str, str] = {}
         self.session_id = str(uuid.uuid4())
         self.max_progress_seen = 0  # Track highest percent for monotonicity
+        self.elicited_fields: set[str] = set()  # Fields that have been asked + answered
+        self.pending_gap: Optional[str] = None  # Gap currently being asked (before answer arrives)
     
     async def stage_1_collect_role_brief(
         self, message: str, recruiter_agent=None
@@ -112,6 +114,12 @@ class FrontDoorOrchestrator:
         actions = []
         profile = None
 
+        # If there was a pending gap from the previous turn, mark it as elicited
+        # (the current message is the answer to that gap)
+        if self.pending_gap is not None:
+            self.elicited_fields.add(self.pending_gap)
+            self.pending_gap = None
+
         # Record the answer
         self.interrogation_answers[f"q{len(self.interrogation_answers)}"] = message
 
@@ -120,10 +128,15 @@ class FrontDoorOrchestrator:
             profile = await self._build_profile_from_brief_and_answers()
             self.capability_profile = profile
 
-        # Check what's still missing
-        gaps = identify_missing_in_profile(profile.model_dump() if profile else {})
+        # Check what's still missing (pass elicited_fields to skip empty-but-asked gaps)
+        gaps = identify_missing_in_profile(
+            profile.model_dump() if profile else {},
+            elicited_fields=self.elicited_fields,
+        )
 
         if gaps:
+            # Set pending_gap before emitting clarify action
+            self.pending_gap = gaps[0]
             # Emit clarify action for next gap, converting field name to human-readable question
             question_text = gap_to_question(gaps[0])
             actions.append({
@@ -380,7 +393,10 @@ class FrontDoorOrchestrator:
             percent = int((set_fields / len(self.FIXED_FIELD_UNIVERSE)) * 100)
         elif self.current_stage == "interrogation":
             if self.capability_profile:
-                gaps = identify_missing_in_profile(self.capability_profile.model_dump())
+                gaps = identify_missing_in_profile(
+                    self.capability_profile.model_dump(),
+                    elicited_fields=self.elicited_fields,
+                )
             # Compute against fixed field universe (same for all stages)
             set_fields = self._count_set_fields()
             percent = int((set_fields / len(self.FIXED_FIELD_UNIVERSE)) * 100)

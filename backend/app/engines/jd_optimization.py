@@ -2,10 +2,15 @@
 from typing import Any, List, Optional
 
 
-def identify_missing_in_profile(profile: dict) -> List[str]:
+def identify_missing_in_profile(profile: dict, elicited_fields: set = None) -> List[str]:
     """
     Identify gaps in a capability profile to surface as clarifying questions.
     E-5: Explicitly asks for disqualifiers and nice-to-have capabilities.
+
+    Args:
+        profile: Capability profile dict
+        elicited_fields: Set of field names that have been explicitly asked and answered.
+                        Fields in this set that have empty/None values are NOT re-raised as gaps.
 
     Returns list of FIELD NAMES (stable keys) for missing fields, with questions embedded
     in the return format for display. Field names are:
@@ -13,40 +18,49 @@ def identify_missing_in_profile(profile: dict) -> List[str]:
     - "required_capabilities", "nice_to_have_capabilities", "disqualifiers"
     """
     gaps = []
+    elicited_fields = elicited_fields or set()
 
     # Check for team structure
     if "team_size" not in profile and "team_structure" not in profile:
-        gaps.append("team_size")
+        if "team_size" not in elicited_fields:
+            gaps.append("team_size")
 
     # Check for work location / remote policy
     if "work_location" not in profile and "remote_policy" not in profile:
-        gaps.append("work_location")
+        if "work_location" not in elicited_fields:
+            gaps.append("work_location")
 
     # Check for domain / domain experience
     if "domain" not in profile and "required_domain_experience" not in profile:
-        gaps.append("domain")
+        if "domain" not in elicited_fields:
+            gaps.append("domain")
 
     # Check for seniority if title is too generic
     if "title" in profile and "seniority" not in profile:
         if any(word in profile["title"].lower() for word in ["engineer", "analyst", "manager"]):
-            gaps.append("seniority")
+            if "seniority" not in elicited_fields:
+                gaps.append("seniority")
 
     # Check for experience years
     if "experience_years" not in profile and "required_domain_experience" not in profile:
-        gaps.append("experience_years")
+        if "experience_years" not in elicited_fields:
+            gaps.append("experience_years")
 
     # Check for required skills
     if not profile.get("required_skills") and not profile.get("required_capabilities"):
         gaps.append("required_capabilities")
 
     # E-5: Check for nice-to-have capabilities (explicitly ask if not mentioned)
+    # Skip if already elicited (even if answer was empty list)
     if not profile.get("nice_to_have_capabilities") and not profile.get("preferred_capabilities"):
-        gaps.append("nice_to_have_capabilities")
+        if "nice_to_have_capabilities" not in elicited_fields:
+            gaps.append("nice_to_have_capabilities")
 
     # E-5: Check for disqualifiers (explicitly ask if not mentioned)
-    # KEY FIX: Use stable field name "disqualifiers" so we can track when it's been asked
+    # Skip if already elicited (even if answer was empty list)
     if not profile.get("disqualifiers"):
-        gaps.append("disqualifiers")
+        if "disqualifiers" not in elicited_fields:
+            gaps.append("disqualifiers")
 
     return gaps
 
