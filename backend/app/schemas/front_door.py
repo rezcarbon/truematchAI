@@ -33,7 +33,7 @@ class RoleBrief(BaseModel):
 
 class CapabilityProfile(BaseModel):
     """Extracted and validated capability profile (Stage 2 output)."""
-    
+
     title: str = Field(min_length=1, max_length=255, description="Canonical job title")
     seniority: Optional[str] = Field(default=None, description="Seniority classification")
     domain: Optional[str] = Field(default=None, description="Domain or industry")
@@ -41,9 +41,13 @@ class CapabilityProfile(BaseModel):
         default_factory=list,
         description="Must-have capabilities"
     )
+    nice_to_have_capabilities: List[str] = Field(
+        default_factory=list,
+        description="Nice-to-have capabilities (E-5 addition)"
+    )
     preferred_capabilities: List[str] = Field(
         default_factory=list,
-        description="Nice-to-have capabilities"
+        description="Nice-to-have capabilities (backward compat alias)"
     )
     experience_years: Optional[int] = Field(
         default=None,
@@ -59,6 +63,10 @@ class CapabilityProfile(BaseModel):
     hard_constraints: List[str] = Field(
         default_factory=list,
         description="Non-negotiable constraints or certifications"
+    )
+    disqualifiers: List[str] = Field(
+        default_factory=list,
+        description="Explicit disqualifying conditions (E-5 addition: candidate rules-out criteria)"
     )
 
 

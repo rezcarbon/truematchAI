@@ -677,7 +677,10 @@ class RankActionHandler(ActionHandler):
         candidate_ids: Optional[list[str]],
         criteria: str,
     ) -> list[dict]:
-        """Rank candidates against a capability profile using semantic matching."""
+        """
+        Rank candidates against a capability profile using semantic matching.
+        E-2: Adds criterion_evaluations per candidate and disqualifier checking.
+        """
         from app.engines import semantic_match
         from app.engines.matching import matcher
 
@@ -729,6 +732,7 @@ class RankActionHandler(ActionHandler):
                         "criteria": criteria,
                         "score_source": "no_resume_text",
                         "confidence": "low",
+                        "criterion_evaluations": [],
                     })
                     continue
 
@@ -754,7 +758,26 @@ class RankActionHandler(ActionHandler):
                 # Use overall_score from match result
                 score = int(match_result.overall_score)
 
-                scored.append({
+                # E-2: Build criterion_evaluations from required + nice-to-have capabilities
+                criterion_evaluations = RankActionHandler._evaluate_criteria(
+                    capability_profile=capability_profile,
+                    resume_text=resume_text,
+                    matched_concepts=match_result.matched_concepts,
+                    missing_concepts=match_result.missing_concepts,
+                    skills_aligned=match_result.skills_aligned,
+                    skills_missing=match_result.skills_missing,
+                )
+
+                # E-2: Check for disqualifiers
+                disqualified = False
+                disqualify_reason = None
+                if capability_profile.get("disqualifiers"):
+                    disqualified, disqualify_reason = RankActionHandler._check_disqualifiers(
+                        capability_profile=capability_profile,
+                        resume_text=resume_text,
+                    )
+
+                result = {
                     "candidate_id": str(resume.user_id),
                     "resume_id": str(resume.id),
                     "score": score,
@@ -762,7 +785,16 @@ class RankActionHandler(ActionHandler):
                     "score_source": "profile_match",
                     "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
                     "match_type": match_result.match_type.value,
-                })
+                    "criterion_evaluations": criterion_evaluations,
+                }
+
+                # E-2: Add disqualifier info (flag but never drop candidate)
+                if disqualified:
+                    result["disqualified"] = True
+                    result["disqualify_reason"] = disqualify_reason
+
+                scored.append(result)
+
             except Exception as e:
                 logger.warning(
                     f"Error scoring resume {resume.id}: {e}",
@@ -775,6 +807,7 @@ class RankActionHandler(ActionHandler):
                     "criteria": criteria,
                     "score_source": "error",
                     "confidence": "low",
+                    "criterion_evaluations": [],
                 })
 
         return scored
@@ -821,6 +854,122 @@ class RankActionHandler(ActionHandler):
             parts.append(f"Team Context: {profile['team_context']}")
 
         return "\n".join(parts) if parts else "Job opening"
+
+    @staticmethod
+    def _evaluate_criteria(
+        capability_profile: dict,
+        resume_text: str,
+        matched_concepts: list[str],
+        missing_concepts: list[str],
+        skills_aligned: list,
+        skills_missing: list,
+    ) -> list[dict]:
+        """
+        E-2: Build criterion_evaluations for required and nice-to-have capabilities.
+        Each evaluation includes status (met/partial/not_met/unknown) and evidence.
+        """
+        evaluations = []
+        resume_text_lower = resume_text.lower()
+
+        # Evaluate required capabilities
+        for req_cap in capability_profile.get("required_capabilities", []):
+            status = "unknown"
+            evidence = ""
+
+            # Check if mentioned in matched_concepts
+            if any(req_cap.lower() in concept.lower() for concept in matched_concepts):
+                status = "met"
+                evidence = f"Found in resume: {req_cap} mentioned among key concepts"
+            # Check if explicitly in skills_aligned
+            elif any(req_cap.lower() in str(skill).lower() for skill in (skills_aligned or [])):
+                status = "met"
+                evidence = f"Matched skill: {req_cap}"
+            # Check if mentioned in resume text
+            elif req_cap.lower() in resume_text_lower:
+                status = "partial"
+                evidence = f"Mentioned in resume: {req_cap}"
+            else:
+                status = "not_met"
+                evidence = ""
+
+            evaluations.append({
+                "criterion": req_cap,
+                "category": "required",
+                "status": status,
+                "evidence": evidence,
+            })
+
+        # Evaluate nice-to-have capabilities (from either field for backward compat)
+        nice_to_have = capability_profile.get("nice_to_have_capabilities", []) or capability_profile.get("preferred_capabilities", [])
+        for nice_cap in nice_to_have:
+            status = "unknown"
+            evidence = ""
+
+            # Check if mentioned in matched_concepts
+            if any(nice_cap.lower() in concept.lower() for concept in matched_concepts):
+                status = "met"
+                evidence = f"Found in resume: {nice_cap} mentioned among key concepts"
+            # Check if explicitly in skills_aligned
+            elif any(nice_cap.lower() in str(skill).lower() for skill in (skills_aligned or [])):
+                status = "met"
+                evidence = f"Matched skill: {nice_cap}"
+            # Check if mentioned in resume text
+            elif nice_cap.lower() in resume_text_lower:
+                status = "partial"
+                evidence = f"Mentioned in resume: {nice_cap}"
+            else:
+                status = "not_met"
+                evidence = ""
+
+            evaluations.append({
+                "criterion": nice_cap,
+                "category": "nice_to_have",
+                "status": status,
+                "evidence": evidence,
+            })
+
+        return evaluations
+
+    @staticmethod
+    def _check_disqualifiers(
+        capability_profile: dict,
+        resume_text: str,
+    ) -> tuple[bool, Optional[str]]:
+        """
+        E-2: Check if resume matches any disqualifiers.
+        Returns (disqualified: bool, reason: Optional[str]).
+        Never drops candidate; just flags for human review.
+        """
+        disqualifiers = capability_profile.get("disqualifiers", [])
+        resume_text_lower = resume_text.lower()
+
+        for disq in disqualifiers:
+            # Simple substring matching for disqualifier detection
+            # Examples: "no enterprise experience", "must work on-site", etc.
+            disq_lower = disq.lower()
+
+            # Check for explicit absence patterns (e.g., "no X" or "cannot have X")
+            if disq_lower.startswith("no "):
+                absence_term = disq_lower[3:].strip()
+                if absence_term not in resume_text_lower:
+                    # Candidate lacks what they should NOT have = good
+                    continue
+                else:
+                    return True, f"Resume mentions '{absence_term}' which contradicts disqualifier: '{disq}'"
+
+            # Check for explicit presence patterns
+            elif any(term in disq_lower for term in ["must", "required", "only", "cannot"]):
+                # For requirements in disqualifier (e.g., "must work on-site")
+                # check if explicitly NOT mentioned in resume
+                # This is a heuristic; in production would use LLM if available
+                if disq_lower not in resume_text_lower and "flexible" not in resume_text_lower:
+                    return True, f"Disqualifier condition not met: '{disq}' (review needed)"
+            else:
+                # Generic disqualifier check
+                if disq_lower in resume_text_lower:
+                    return True, f"Resume contains disqualifying phrase: '{disq}'"
+
+        return False, None
 
 
 class ScheduleActionHandler(ActionHandler):

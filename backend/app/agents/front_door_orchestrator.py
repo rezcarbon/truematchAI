@@ -8,7 +8,25 @@ from app.schemas.front_door import RoleBrief, CapabilityProfile, IntakeProgress
 
 class FrontDoorOrchestrator:
     """State machine managing intake → interrogation → ranking flow."""
-    
+
+    # Fixed field universe: all fields from RoleBrief and CapabilityProfile for monotonic progress
+    FIXED_FIELD_UNIVERSE = {
+        # RoleBrief fields (Stage 1)
+        "title",
+        "seniority",
+        "domain",
+        "team_size",
+        "budget_signal",
+        "urgency",
+        # CapabilityProfile fields (Stage 2 and beyond)
+        "experience_years",
+        "work_location",
+        "required_capabilities",
+        "nice_to_have_capabilities",
+        "hard_constraints",
+        "disqualifiers",
+    }
+
     def __init__(self):
         """Initialize orchestrator in stage 1 (intake)."""
         self.current_stage = "intake"  # intake, interrogation, ranking, complete
@@ -17,6 +35,7 @@ class FrontDoorOrchestrator:
         self.interrogation_questions_asked: List[str] = []
         self.interrogation_answers: dict[str, str] = {}
         self.session_id = str(uuid.uuid4())
+        self.max_progress_seen = 0  # Track highest percent for monotonicity
     
     async def stage_1_collect_role_brief(
         self, message: str, recruiter_agent=None
@@ -266,8 +285,35 @@ class FrontDoorOrchestrator:
         # Fallback for offline/mock mode
         return _deterministic_build()
     
+    def _count_set_fields(self) -> int:
+        """Count how many fields from fixed universe are set."""
+        set_fields = 0
+
+        # Count set RoleBrief fields
+        if self.role_brief:
+            brief_dict = self.role_brief.model_dump(exclude_unset=True)
+            for field in ["title", "seniority", "domain", "team_size", "budget_signal", "urgency"]:
+                if field in brief_dict and brief_dict[field] is not None:
+                    set_fields += 1
+
+        # Count set CapabilityProfile fields
+        if self.capability_profile:
+            profile_dict = self.capability_profile.model_dump(exclude_unset=True)
+            for field in ["experience_years", "work_location", "required_capabilities",
+                         "nice_to_have_capabilities", "hard_constraints", "disqualifiers"]:
+                if field in profile_dict:
+                    value = profile_dict[field]
+                    # Count as set if present and non-empty (for lists) or non-None (for scalars)
+                    if isinstance(value, list):
+                        if value:  # Non-empty list
+                            set_fields += 1
+                    elif value is not None:
+                        set_fields += 1
+
+        return set_fields
+
     def get_progress(self) -> IntakeProgress:
-        """Return current progress snapshot."""
+        """Return current progress snapshot with monotonic percent_complete."""
         gaps = []
         percent = 0
 
@@ -276,20 +322,25 @@ class FrontDoorOrchestrator:
                 gaps = self._get_stage_1_gaps(self.role_brief)
             else:
                 gaps = ["title"]  # Title is the first required field
-            # Cap stage 1 at 85% so stage 2 progression can exceed it
-            percent = min(85, max(0, 100 - len(gaps) * 25))
+            # Compute against fixed field universe
+            set_fields = self._count_set_fields()
+            percent = int((set_fields / len(self.FIXED_FIELD_UNIVERSE)) * 100)
         elif self.current_stage == "interrogation":
             if self.capability_profile:
                 gaps = identify_missing_in_profile(self.capability_profile.model_dump())
-                # Stage 2 with profile: scale from 50% (many gaps) to 100% (no gaps)
-                percent = max(50, 100 - len(gaps) * 15)
-            else:
-                # Stage 2 but no profile yet (just moved from stage 1): cap at 85% to allow progress
-                percent = 85
+            # Compute against fixed field universe (same for all stages)
+            set_fields = self._count_set_fields()
+            percent = int((set_fields / len(self.FIXED_FIELD_UNIVERSE)) * 100)
         elif self.current_stage == "ranking":
-            percent = 95
+            set_fields = self._count_set_fields()
+            percent = int((set_fields / len(self.FIXED_FIELD_UNIVERSE)) * 100)
+            percent = max(percent, 90)  # At least 90% when ranking
         elif self.current_stage == "complete":
             percent = 100
+
+        # Enforce monotonicity: never report lower than highest seen
+        percent = max(percent, self.max_progress_seen)
+        self.max_progress_seen = percent
 
         next_question = None
         if gaps:
