@@ -434,3 +434,41 @@ class FrontDoorOrchestrator:
             missing_fields=gaps,
             next_question=next_question,
         )
+
+    def serialise(self) -> dict[str, Any]:
+        """Serialize orchestrator state to persist in DB.
+
+        Returns dict with: stage, brief, capability_profile, elicited_fields, pending_gap.
+        """
+        return {
+            "stage": self.current_stage,
+            "brief": self.role_brief.model_dump() if self.role_brief else None,
+            "capability_profile": self.capability_profile.model_dump() if self.capability_profile else None,
+            "elicited_fields": list(self.elicited_fields),
+            "pending_gap": self.pending_gap,
+        }
+
+    def restore(self, state: dict[str, Any]) -> None:
+        """Restore orchestrator state from DB.
+
+        Args:
+            state: Dict from serialise() with stage, brief, capability_profile, elicited_fields, pending_gap.
+        """
+        self.current_stage = state.get("stage", "intake")
+
+        brief_dict = state.get("brief")
+        if brief_dict:
+            self.role_brief = RoleBrief(**brief_dict)
+        else:
+            self.role_brief = None
+
+        profile_dict = state.get("capability_profile")
+        if profile_dict:
+            self.capability_profile = CapabilityProfile(**profile_dict)
+        else:
+            self.capability_profile = None
+
+        elicited = state.get("elicited_fields", [])
+        self.elicited_fields = set(elicited) if elicited else set()
+
+        self.pending_gap = state.get("pending_gap")

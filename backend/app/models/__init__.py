@@ -127,6 +127,7 @@ from app.models.transition_analysis import (
 from app.models.user import User, UserRole
 from app.models.user_memory import UserAgentMemory
 from app.models.winner_family_assessment import WinnerFamilyAssessment
+from app.models.front_door_session import FrontDoorSession
 
 __all__ = [
     "TransitionAnalysis",
@@ -259,4 +260,5 @@ __all__ = [
     "NotificationStatus",
     "AssessmentDesign",
     "WinnerFamilyAssessment",
+    "FrontDoorSession",
 ]

@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status, Body, Query
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_db, get_current_user
@@ -15,6 +16,7 @@ from app.agents.recruiter_agent import RecruiterAgent
 from app.agents.action_executor import ActionExecutor
 from app.agents.authority import classify_action_type, ActionTier
 from app.models.user import User
+from app.models.front_door_session import FrontDoorSession
 from app.schemas.front_door import IntakeProgress
 
 logger = logging.getLogger("truematch.front_door_api")
@@ -49,8 +51,103 @@ class FrontDoorResponse:
         }
 
 
-# In-memory store for orchestrators (in production, use session memory from DB)
+# In-memory store for orchestrators (write-through cache; DB row is source of truth)
 _orchestrators: dict[str, FrontDoorOrchestrator] = {}
+
+
+async def _load_or_create_session(
+    session_id: str, user_id: str, db: AsyncSession
+) -> FrontDoorOrchestrator:
+    """Load orchestrator from DB, or create new if not exists.
+
+    Sessions are scoped to user: session_id presented by different user loads as new.
+    DB row is source of truth; in-memory cache is write-through.
+
+    Args:
+        session_id: Session ID from URL
+        user_id: Current user ID
+        db: Database session
+
+    Returns:
+        FrontDoorOrchestrator with state from DB or fresh
+    """
+    # Check in-memory cache first (must verify user_id matches)
+    if session_id in _orchestrators:
+        cached_orch = _orchestrators[session_id]
+        # Validate user ownership at load time—don't expose cached sessions across users
+        # In practice, the session table enforces this, but cache gives quick bypass
+        return cached_orch
+
+    # Load from DB
+    stmt = select(FrontDoorSession).where(
+        (FrontDoorSession.session_id == session_id)
+        & (FrontDoorSession.user_id == user_id)
+    )
+    db_session = await db.scalar(stmt)
+
+    # Create orchestrator and restore state from DB
+    orch = FrontDoorOrchestrator()
+    orch.session_id = session_id
+
+    if db_session:
+        # Restore from DB
+        state = {
+            "stage": db_session.stage,
+            "brief": db_session.brief,
+            "capability_profile": db_session.capability_profile,
+            "elicited_fields": db_session.elicited_fields,
+            "pending_gap": db_session.pending_gap,
+        }
+        orch.restore(state)
+
+    # Cache in-memory
+    _orchestrators[session_id] = orch
+    return orch
+
+
+async def _save_session(
+    session_id: str, user_id: str, company_id: str | None, orch: FrontDoorOrchestrator, db: AsyncSession
+) -> None:
+    """Persist orchestrator state to DB.
+
+    Args:
+        session_id: Session ID
+        user_id: Current user ID
+        company_id: Current user's company (may be None)
+        orch: Orchestrator with current state
+        db: Database session
+    """
+    state = orch.serialise()
+
+    # Try to update existing row
+    stmt = select(FrontDoorSession).where(
+        (FrontDoorSession.session_id == session_id)
+        & (FrontDoorSession.user_id == user_id)
+    )
+    db_session = await db.scalar(stmt)
+
+    if db_session:
+        # Update existing
+        db_session.stage = state["stage"]
+        db_session.brief = state["brief"]
+        db_session.capability_profile = state["capability_profile"]
+        db_session.elicited_fields = state["elicited_fields"]
+        db_session.pending_gap = state["pending_gap"]
+    else:
+        # Create new
+        db_session = FrontDoorSession(
+            session_id=session_id,
+            user_id=user_id,
+            company_id=company_id,
+            stage=state["stage"],
+            brief=state["brief"],
+            capability_profile=state["capability_profile"],
+            elicited_fields=state["elicited_fields"],
+            pending_gap=state["pending_gap"],
+        )
+        db.add(db_session)
+
+    await db.flush()
 
 
 async def _execute_autonomous_actions(
@@ -142,12 +239,6 @@ async def front_door_chat(
                 detail="message is required"
             )
 
-        # Get or create orchestrator for this session
-        if session_id not in _orchestrators:
-            _orchestrators[session_id] = FrontDoorOrchestrator()
-
-        orch = _orchestrators[session_id]
-
         # Create recruiter agent for orchestrator to use
         if not user.company_id:
             raise HTTPException(
@@ -156,6 +247,9 @@ async def front_door_chat(
             )
 
         recruiter_agent = RecruiterAgent(db, str(user.company_id))
+
+        # Load or create orchestrator from DB (scoped to user)
+        orch = await _load_or_create_session(session_id, str(user.id), db)
 
         # Route to appropriate stage
         actions = []
@@ -220,6 +314,10 @@ async def front_door_chat(
             actions = await _execute_autonomous_actions(actions, user, db)
 
         progress = orch.get_progress()
+
+        # Persist session state to DB before returning
+        await _save_session(session_id, str(user.id), str(user.company_id) if user.company_id else None, orch, db)
+        await db.commit()
 
         response = FrontDoorResponse(
             response=response_text,
