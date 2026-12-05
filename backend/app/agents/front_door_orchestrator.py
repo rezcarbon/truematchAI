@@ -18,28 +18,38 @@ class FrontDoorOrchestrator:
         self.interrogation_answers: dict[str, str] = {}
         self.session_id = str(uuid.uuid4())
     
-    def stage_1_collect_role_brief(
-        self, message: str
+    async def stage_1_collect_role_brief(
+        self, message: str, recruiter_agent=None
     ) -> Tuple[List[dict[str, Any]], str]:
         """
         Stage 1: Conversational collection of role brief.
-        
+
         Returns: (actions, next_stage)
         - actions: list of action dicts (type="clarify" if need clarification)
         - next_stage: "intake" if more data needed, "interrogation" if brief complete
         """
         actions = []
-        
-        # Extract basic info from message (mock implementation)
-        # In real usage, this would call recruiter_agent.extract_role_brief_from_message()
-        brief = RoleBrief(
-            title=message[:50].strip() if len(message) > 0 else "Engineer"
-        )
-        self.role_brief = brief
-        
+
+        # Extract info from message using recruiter agent if available
+        if recruiter_agent:
+            extracted = await recruiter_agent.extract_role_brief_from_message(message)
+        else:
+            # Fallback: minimal extraction
+            extracted = {"title": message[:50].strip() if len(message) > 0 else "Professional"}
+
+        # Merge extracted data into existing role_brief (accumulate across turns)
+        if self.role_brief:
+            # Update with new data, keeping existing values if not newly extracted
+            brief_dict = self.role_brief.model_dump(exclude_unset=True)
+            brief_dict.update({k: v for k, v in extracted.items() if v is not None})
+            self.role_brief = RoleBrief(**brief_dict)
+        else:
+            # First turn: create new role brief
+            self.role_brief = RoleBrief(**extracted)
+
         # Check what's missing
-        gaps = self._get_stage_1_gaps(brief)
-        
+        gaps = self._get_stage_1_gaps(self.role_brief)
+
         if gaps:
             # Emit clarify action for first missing field
             actions.append({
@@ -56,32 +66,32 @@ class FrontDoorOrchestrator:
         else:
             # All required fields collected
             next_stage = "interrogation"
-        
+
         return actions, next_stage
     
-    def stage_2_interrogate_until_profile(
+    async def stage_2_interrogate_until_profile(
         self, message: str
     ) -> Tuple[List[dict[str, Any]], str, Optional[CapabilityProfile]]:
         """
         Stage 2: Interrogation loop to build capability profile.
-        
+
         Returns: (actions, next_stage, profile_or_none)
         - profile_or_none: CapabilityProfile if profile is now complete, else None
         """
         actions = []
         profile = None
-        
+
         # Record the answer
         self.interrogation_answers[f"q{len(self.interrogation_answers)}"] = message
-        
+
         # Build profile from role_brief + accumulated answers
         if self.role_brief:
-            profile = self._build_profile_from_brief_and_answers()
+            profile = await self._build_profile_from_brief_and_answers()
             self.capability_profile = profile
-        
+
         # Check what's still missing
         gaps = identify_missing_in_profile(profile.model_dump() if profile else {})
-        
+
         if gaps:
             # Emit clarify action for next gap
             actions.append({
@@ -97,7 +107,7 @@ class FrontDoorOrchestrator:
         else:
             # Profile is complete; move to ranking
             next_stage = "ranking"
-        
+
         return actions, next_stage, profile
     
     def stage_3_rank_candidate_pool(
@@ -148,28 +158,100 @@ class FrontDoorOrchestrator:
         }
         return options_map.get(field, [])
     
-    def _build_profile_from_brief_and_answers(self) -> Optional[CapabilityProfile]:
-        """Build CapabilityProfile from role_brief + interrogation answers."""
+    async def _build_profile_from_brief_and_answers(self) -> Optional[CapabilityProfile]:
+        """Build CapabilityProfile from role_brief + interrogation answers.
+
+        Merges accumulated answers into the brief to create a complete profile.
+        When live, uses LLM for structured extraction; otherwise uses deterministic fallback.
+        """
+        import logging
         if not self.role_brief:
             return None
 
-        # Extract skills from answers (mock implementation)
-        skills = []
-        for answer in self.interrogation_answers.values():
-            # Very basic extraction: split on common delimiters
-            words = answer.lower().split()
-            # Could use more sophisticated NLP here
-            skills.extend(words[:3])
+        logger = logging.getLogger(__name__)
 
-        profile = CapabilityProfile(
-            title=self.role_brief.title,
-            seniority=self.role_brief.seniority,
-            domain=self.role_brief.domain,
-            required_capabilities=list(set(skills[:5])) if skills else [],
-            team_size=self.role_brief.team_size,
-        )
+        # Deterministic fallback: basic extraction from answers
+        def _deterministic_build() -> CapabilityProfile:
+            skills = []
+            for answer in self.interrogation_answers.values():
+                words = answer.lower().split()
+                skills.extend(words[:3])
 
-        return profile
+            # Merge accumulated answers into role brief fields
+            profile_dict = {
+                "title": self.role_brief.title,
+                "seniority": self.role_brief.seniority,
+                "domain": self.role_brief.domain,
+                "required_capabilities": list(set(skills[:5])) if skills else [],
+                "team_size": self.role_brief.team_size,
+            }
+
+            return CapabilityProfile(**{k: v for k, v in profile_dict.items() if v is not None})
+
+        # Use LLM when live for structured profile building
+        from app.engines.client import is_live, call_claude_json
+
+        if is_live():
+            try:
+                # Compile the conversation history
+                brief_text = f"Role: {self.role_brief.title}\n"
+                if self.role_brief.seniority:
+                    brief_text += f"Seniority: {self.role_brief.seniority}\n"
+                if self.role_brief.domain:
+                    brief_text += f"Domain: {self.role_brief.domain}\n"
+                if self.role_brief.team_size:
+                    brief_text += f"Team Size: {self.role_brief.team_size}\n"
+                if self.role_brief.budget_signal:
+                    brief_text += f"Budget: {self.role_brief.budget_signal}\n"
+                if self.role_brief.urgency:
+                    brief_text += f"Urgency: {self.role_brief.urgency}\n"
+
+                answers_text = "Answers to follow-up questions:\n"
+                for i, answer in enumerate(self.interrogation_answers.values(), 1):
+                    answers_text += f"{i}. {answer}\n"
+
+                result = call_claude_json(
+                    system=(
+                        "You are a recruitment expert. Build a structured capability profile "
+                        "from a role brief and follow-up answers.\n\n"
+                        "Return JSON with:\n"
+                        "- title: job title (string)\n"
+                        "- seniority: level (string, optional)\n"
+                        "- domain: industry/domain (string, optional)\n"
+                        "- required_capabilities: list of required skills/capabilities (list of strings)\n"
+                        "- preferred_capabilities: list of nice-to-have skills (list of strings)\n"
+                        "- experience_years: minimum years needed (integer, optional)\n"
+                        "- team_size: team structure (string, optional)\n"
+                        "- work_location: on-site/remote/hybrid (string, optional)\n"
+                        "- hard_constraints: non-negotiable requirements (list of strings)\n"
+                        "Extract actionable information from both the brief and answers. "
+                        "Merge fields: if an answer clarifies a field, include it in the profile."
+                    ),
+                    user_content=f"{brief_text}\n{answers_text}",
+                    max_tokens=1024,
+                    temperature=0.0,
+                )
+
+                # Build CapabilityProfile from result
+                profile_dict = {
+                    "title": result.get("title") or self.role_brief.title,
+                    "seniority": result.get("seniority") or self.role_brief.seniority,
+                    "domain": result.get("domain") or self.role_brief.domain,
+                    "required_capabilities": result.get("required_capabilities", []),
+                    "preferred_capabilities": result.get("preferred_capabilities", []),
+                    "experience_years": result.get("experience_years"),
+                    "team_size": result.get("team_size") or self.role_brief.team_size,
+                    "work_location": result.get("work_location"),
+                    "hard_constraints": result.get("hard_constraints", []),
+                }
+
+                return CapabilityProfile(**{k: v for k, v in profile_dict.items() if v is not None})
+            except Exception as e:
+                logger.warning(f"LLM profile building failed, falling back to deterministic: {e}")
+                return _deterministic_build()
+
+        # Fallback for offline/mock mode
+        return _deterministic_build()
     
     def get_progress(self) -> IntakeProgress:
         """Return current progress snapshot."""

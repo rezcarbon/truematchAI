@@ -341,56 +341,89 @@ Focus on helping with the above capabilities and referring to the loaded context
         Returns dict with: title, seniority, domain, team_size, budget_signal, urgency
         (all optional; only populated if detected in message)
         """
-        from app.engines.client import is_live
+        from app.engines.client import is_live, call_claude_json
 
-        brief = {
-            "title": None,
-            "seniority": None,
-            "domain": None,
-            "team_size": None,
-            "budget_signal": None,
-            "urgency": None,
-        }
+        # Fallback: keyword-based extraction for offline/mock mode
+        def _keyword_extraction() -> dict:
+            brief = {
+                "title": None,
+                "seniority": None,
+                "domain": None,
+                "team_size": None,
+                "budget_signal": None,
+                "urgency": None,
+            }
 
-        # Mock implementation: extract keywords from message
-        # In production, this would call Claude via app/engines/client.py
-        message_lower = message.lower()
+            message_lower = message.lower()
 
-        # Seniority keywords
-        seniority_map = {
-            "junior": ["junior", "entry-level", "graduate"],
-            "mid": ["mid-level", "mid", "intermediate"],
-            "senior": ["senior", "lead", "principal"],
-            "lead": ["lead", "principal", "director"],
-        }
-        for level, keywords in seniority_map.items():
-            if any(kw in message_lower for kw in keywords):
-                brief["seniority"] = level
-                break
+            # Seniority keywords
+            seniority_map = {
+                "junior": ["junior", "entry-level", "graduate"],
+                "mid": ["mid-level", "mid", "intermediate"],
+                "senior": ["senior", "lead", "principal"],
+                "lead": ["lead", "principal", "director"],
+            }
+            for level, keywords in seniority_map.items():
+                if any(kw in message_lower for kw in keywords):
+                    brief["seniority"] = level
+                    break
 
-        # Domain keywords
-        domain_map = {
-            "backend": ["backend", "api", "server", "infrastructure"],
-            "frontend": ["frontend", "ui", "react", "vue", "angular"],
-            "data": ["data", "analytics", "ml", "machine learning"],
-            "cloud": ["cloud", "aws", "kubernetes", "devops"],
-        }
-        for domain, keywords in domain_map.items():
-            if any(kw in message_lower for kw in keywords):
-                brief["domain"] = domain
-                break
+            # Domain keywords (free-text, not fixed taxonomy)
+            domain_keywords = {
+                "backend": ["backend", "api", "server", "infrastructure"],
+                "frontend": ["frontend", "ui", "react", "vue", "angular"],
+                "data": ["data", "analytics", "ml", "machine learning"],
+                "cloud": ["cloud", "aws", "kubernetes", "devops"],
+                "business development": ["business", "biz dev", "partnerships"],
+                "sales": ["sales", "account exec", "enterprise"],
+                "finance": ["finance", "accounting", "financial"],
+            }
+            for domain, keywords in domain_keywords.items():
+                if any(kw in message_lower for kw in keywords):
+                    brief["domain"] = domain
+                    break
 
-        # Try to extract role title (first noun phrase, rough heuristic)
-        words = message.split()
-        for i, word in enumerate(words):
-            if any(title_word in word.lower() for title_word in ["engineer", "analyst", "manager", "designer"]):
-                brief["title"] = " ".join(words[max(0, i-1):min(len(words), i+2)])
-                break
+            # Try to extract role title (first noun phrase, rough heuristic)
+            words = message.split()
+            for i, word in enumerate(words):
+                if any(title_word in word.lower() for title_word in ["engineer", "analyst", "manager", "designer", "developer", "associate"]):
+                    brief["title"] = " ".join(words[max(0, i-1):min(len(words), i+2)])
+                    break
 
-        if not brief["title"]:
-            brief["title"] = "Engineer"  # Default
+            if not brief["title"]:
+                brief["title"] = "Professional"  # More generic default
 
-        return {k: v for k, v in brief.items() if v is not None}
+            return {k: v for k, v in brief.items() if v is not None}
+
+        # Use LLM when live
+        if is_live():
+            try:
+                result = call_claude_json(
+                    system=(
+                        "You are an expert recruiter assistant. Extract structured hiring information "
+                        "from the user's message about a role they want to fill.\n\n"
+                        "Return JSON with these fields (all optional; only include if mentioned):\n"
+                        "- title: job title or role name (string)\n"
+                        "- seniority: level like 'junior', 'mid', 'senior', 'lead' (string)\n"
+                        "- domain: industry or domain like 'backend', 'frontend', 'data', 'business development', 'sales', etc. "
+                        "Free-text, not a fixed list (string)\n"
+                        "- team_size: team structure like 'solo', '3-5', '5-10', etc. (string)\n"
+                        "- budget_signal: budget flexibility like 'flexible', 'constrained', 'negotiable' (string)\n"
+                        "- urgency: hiring urgency like 'high', 'medium', 'low' (string)\n"
+                        "Only include fields that are clearly mentioned. Be conservative with extraction."
+                    ),
+                    user_content=f"Extract role information: {message}",
+                    max_tokens=512,
+                    temperature=0.0,
+                )
+                # Return only non-null values
+                return {k: v for k, v in result.items() if v is not None and v != ""}
+            except Exception as e:
+                logger.warning(f"LLM extraction failed, falling back to keyword mode: {e}")
+                return _keyword_extraction()
+
+        # Fallback for offline/mock mode
+        return _keyword_extraction()
 
     async def interrogate_for_missing(self, profile: dict) -> str:
         """
@@ -402,6 +435,7 @@ Focus on helping with the above capabilities and referring to the loaded context
         Returns:
             Natural language question(s) to ask recruiter
         """
+        from app.engines.client import is_live, call_claude
         from app.engines.jd_optimization import identify_missing_in_profile
 
         gaps = identify_missing_in_profile(profile)
@@ -409,10 +443,38 @@ Focus on helping with the above capabilities and referring to the loaded context
         if not gaps:
             return "Great! Your role profile looks complete. Ready to rank candidates."
 
-        # Format the first gap as a question
+        # First gap to ask about
         first_gap = gaps[0]
 
-        # Map gaps to questions
+        # Use LLM when live for natural question phrasing
+        if is_live():
+            try:
+                question = call_claude(
+                    system=(
+                        "You are a recruitment expert assistant. Generate a natural, conversational question "
+                        "to ask a recruiter about a missing or unclear job requirement.\n\n"
+                        "The question should:\n"
+                        "- Be friendly and helpful\n"
+                        "- Ask about ONE specific thing\n"
+                        "- Provide context if helpful\n"
+                        "- Be concise (1-2 sentences)\n"
+                        "- Optionally suggest reasonable options\n"
+                        "Return ONLY the question text, no preamble."
+                    ),
+                    user_content=(
+                        f"Current role profile: {profile}\n\n"
+                        f"Missing element: {first_gap}\n\n"
+                        f"Generate a natural question to clarify this element."
+                    ),
+                    max_tokens=256,
+                    temperature=0.2,
+                )
+                return question.strip()
+            except Exception as e:
+                logger.warning(f"LLM question generation failed, using fallback: {e}")
+                # Fall through to deterministic question below
+
+        # Deterministic fallback for offline/mock mode
         gap_to_question = {
             "team_size": "How large is the team this person will join, or will they be a solo hire?",
             "work_location": "Is this role on-site, remote, or hybrid?",

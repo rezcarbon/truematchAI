@@ -110,6 +110,7 @@ class TestFrontDoorProfileRanking:
         await db_session.commit()
         return resumes
 
+    @pytest.mark.asyncio
     async def test_orchestrator_emits_rank_action_with_profile(self):
         """Orchestrator stage 3 should emit rank action with capability_profile."""
         orch = FrontDoorOrchestrator()
@@ -118,8 +119,8 @@ class TestFrontDoorProfileRanking:
         profile = CapabilityProfile(
             title="Senior Backend Engineer",
             seniority="senior",
-            required_skills=["Python", "Go", "Docker"],
-            preferred_skills=["Kubernetes", "gRPC"],
+            required_capabilities=["Python", "Go", "Docker"],
+            preferred_capabilities=["Kubernetes", "gRPC"],
             experience_years=5,
             domain="backend",
         )
@@ -267,3 +268,179 @@ class TestFrontDoorProfileRanking:
         assert "Python" in jd_text
         assert "Go" in jd_text
         assert "5" in jd_text
+
+
+@pytest.mark.asyncio
+class TestFrontDoorLLMIntegration:
+    """Test LLM-powered extraction of role brief and profile building."""
+
+    async def test_extract_role_brief_mocked_llm_business_development(self):
+        """Test that extract_role_brief_from_message works with mocked LLM for BD role."""
+        from app.agents.recruiter_agent import RecruiterAgent
+        from unittest.mock import MagicMock, patch
+
+        recruiter = RecruiterAgent(db=None, company_id="test-company")
+
+        # Mock call_claude_json to return a business development role
+        mock_response = {
+            "title": "Business Development Manager",
+            "seniority": "senior",
+            "domain": "business development",
+            "team_size": "5-10",
+            "budget_signal": "flexible",
+            "urgency": "high",
+        }
+
+        with patch("app.engines.client.call_claude_json", return_value=mock_response):
+            with patch("app.engines.client.is_live", return_value=True):
+                result = await recruiter.extract_role_brief_from_message(
+                    "We need a senior business development manager to lead partnerships and new market entry"
+                )
+
+                # Verify result contains expected fields
+                assert result["title"] == "Business Development Manager"
+                assert result["seniority"] == "senior"
+                assert result["domain"] == "business development"
+                assert result["team_size"] == "5-10"
+
+    async def test_extract_role_brief_incomplete_extraction(self):
+        """Test that partial information is returned from extraction."""
+        from app.agents.recruiter_agent import RecruiterAgent
+        from unittest.mock import patch
+
+        recruiter = RecruiterAgent(db=None, company_id="test-company")
+
+        # Mock partial extraction
+        mock_response = {
+            "title": "Sales Executive",
+            "domain": "sales",
+            # seniority and team_size not provided
+        }
+
+        with patch("app.engines.client.call_claude_json", return_value=mock_response):
+            with patch("app.engines.client.is_live", return_value=True):
+                result = await recruiter.extract_role_brief_from_message(
+                    "We're hiring a sales executive"
+                )
+
+                # Only non-null values returned
+                assert "title" in result
+                assert "domain" in result
+                assert "seniority" not in result  # Not in result since it was None
+
+    async def test_stage_1_and_2_complete_intake_flow(self):
+        """Test multi-turn intake: stage 1 (brief) → stage 2 (interrogation) → complete."""
+        from app.agents.front_door_orchestrator import FrontDoorOrchestrator
+        from app.agents.recruiter_agent import RecruiterAgent
+        from unittest.mock import patch
+
+        orch = FrontDoorOrchestrator()
+        recruiter = RecruiterAgent(db=None, company_id="test-company")
+
+        # Turn 1: User describes role (stage 1)
+        brief_extraction = {
+            "title": "Business Development Manager",
+            "seniority": "senior",
+            "domain": "business development",
+        }
+
+        with patch("app.engines.client.call_claude_json", return_value=brief_extraction):
+            with patch("app.engines.client.is_live", return_value=True):
+                actions1, stage1 = await orch.stage_1_collect_role_brief(
+                    "Looking for a senior BD manager to drive partnerships",
+                    recruiter_agent=recruiter
+                )
+
+                assert orch.role_brief is not None
+                assert orch.role_brief.title == "Business Development Manager"
+                assert orch.role_brief.seniority == "senior"
+                assert orch.role_brief.domain == "business development"
+                assert isinstance(actions1, list)
+
+        # Turn 2: User provides clarification about team (stage 2 interrogation)
+        orch.current_stage = "interrogation"
+
+        actions2, stage2, profile = await orch.stage_2_interrogate_until_profile(
+            "It's a team of 5 people, hybrid location"
+        )
+
+        # Profile should be built from brief + answer
+        assert profile is not None
+        assert profile.title == "Business Development Manager"
+        assert profile.seniority == "senior"
+
+    async def test_interrogate_for_missing_uses_llm(self):
+        """Test that interrogate_for_missing generates LLM-based natural questions."""
+        from app.agents.recruiter_agent import RecruiterAgent
+        from unittest.mock import patch
+
+        recruiter = RecruiterAgent(db=None, company_id="test-company")
+
+        profile = {
+            "title": "Engineer",
+            "seniority": "senior",
+            # Missing: domain, team_size, work_location
+        }
+
+        mock_question = "What industry or domain is this role in? For example, fintech, healthcare, e-commerce?"
+
+        with patch("app.engines.client.call_claude", return_value=mock_question):
+            with patch("app.engines.client.is_live", return_value=True):
+                question = await recruiter.interrogate_for_missing(profile)
+
+                # Verify natural language question returned
+                assert isinstance(question, str)
+                assert len(question) > 0
+
+    async def test_build_profile_merges_answers_into_brief(self):
+        """Test that follow-up answers merge into role brief (fields persist)."""
+        from app.agents.front_door_orchestrator import FrontDoorOrchestrator
+        from app.schemas.front_door import RoleBrief
+
+        orch = FrontDoorOrchestrator()
+
+        # Initial brief
+        orch.role_brief = RoleBrief(
+            title="Backend Engineer",
+            seniority="senior",
+            domain="backend",
+        )
+
+        # Add an answer
+        orch.interrogation_answers["q1"] = "Team is 3-5 people, mostly remote"
+
+        # Build profile - should merge brief + answers
+        profile = await orch._build_profile_from_brief_and_answers()
+
+        assert profile is not None
+        assert profile.title == "Backend Engineer"  # From brief
+        assert profile.seniority == "senior"  # From brief
+        assert profile.domain == "backend"  # From brief
+        # Answer merged into interrogation_answers dict
+
+    async def test_multiple_turns_accumulate_answers(self):
+        """Test that multiple turns accumulate answers without losing data."""
+        from app.agents.front_door_orchestrator import FrontDoorOrchestrator
+        from app.schemas.front_door import RoleBrief
+
+        orch = FrontDoorOrchestrator()
+        orch.role_brief = RoleBrief(
+            title="Engineer",
+            seniority="senior",
+        )
+        orch.current_stage = "interrogation"
+
+        # Turn 1 answer
+        actions1, stage1, profile1 = await orch.stage_2_interrogate_until_profile(
+            "Backend infrastructure with Go and Kubernetes"
+        )
+        assert len(orch.interrogation_answers) == 1
+
+        # Turn 2 answer (accumulates, doesn't replace)
+        actions2, stage2, profile2 = await orch.stage_2_interrogate_until_profile(
+            "Team of 5-10, hybrid work"
+        )
+        assert len(orch.interrogation_answers) == 2
+        # Both answers still there
+        assert "q0" in orch.interrogation_answers
+        assert "q1" in orch.interrogation_answers
