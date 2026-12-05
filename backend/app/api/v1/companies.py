@@ -187,6 +187,30 @@ async def seed_candidates(
         )
 
         if existing_user is not None:
+            # The candidate user already exists (seeded earlier, possibly by
+            # another company). Still link them into THIS company's pool -
+            # membership is per-company even though users are global.
+            existing_member = await db.scalar(
+                select(CandidatePoolMember).where(
+                    CandidatePoolMember.company_id == user.company_id,
+                    CandidatePoolMember.candidate_user_id == existing_user.id,
+                )
+            )
+            if existing_member is None:
+                latest_resume_id = await db.scalar(
+                    select(Resume.id)
+                    .where(Resume.user_id == existing_user.id)
+                    .order_by(Resume.created_at.desc())
+                    .limit(1)
+                )
+                db.add(CandidatePoolMember(
+                    company_id=user.company_id,
+                    candidate_user_id=existing_user.id,
+                    resume_id=latest_resume_id,
+                    added_by=user.id,
+                    source="dogfood_seed",
+                ))
+                await db.flush()
             skipped.append({
                 "email": candidate.email,
                 "name": candidate.name,

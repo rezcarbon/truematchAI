@@ -352,3 +352,38 @@ async def test_seed_writes_membership_rows_idempotent(db_session: AsyncSession):
         (m.company_id, m.candidate_user_id) for m in pool_members_2
     }
     assert len(unique_pairs) == 4, "All (company_id, candidate_user_id) pairs should be unique"
+
+
+@pytest.mark.asyncio
+async def test_seed_existing_user_links_into_second_company(db_session: AsyncSession):
+    """A candidate seeded by company A must join company B's pool when B
+    seeds the same email - users are global, membership is per-company."""
+    from app.api.v1.companies import seed_candidates
+    company_a = Company(name="Link A", domain="linka.com", plan="pro")
+    company_b = Company(name="Link B", domain="linkb.com", plan="pro")
+    db_session.add_all([company_a, company_b])
+    await db_session.flush()
+    rec_a = User(email="rec@linka.com", role=UserRole.recruiter,
+                 company_id=company_a.id, display_name="Rec A")
+    rec_b = User(email="rec@linkb.com", role=UserRole.recruiter,
+                 company_id=company_b.id, display_name="Rec B")
+    db_session.add_all([rec_a, rec_b])
+    await db_session.commit()
+
+    req = SeedCandidatesRequest(candidates=[SeedCandidate(
+        name="Shared Cand", email="shared@seed.com",
+        resume_text="Python developer", parsed_data={"skills": ["Python"]},
+    )])
+    resp_a = await seed_candidates(req, rec_a, db_session)
+    assert len(resp_a.created) == 1
+
+    resp_b = await seed_candidates(req, rec_b, db_session)
+    assert len(resp_b.created) == 0
+    assert len(resp_b.skipped) == 1
+
+    members_b = (await db_session.scalars(
+        select(CandidatePoolMember).where(
+            CandidatePoolMember.company_id == company_b.id)
+    )).all()
+    assert len(members_b) == 1, "existing user must be linked into company B pool"
+    assert members_b[0].resume_id is not None
