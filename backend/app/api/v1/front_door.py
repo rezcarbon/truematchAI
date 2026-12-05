@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.deps import get_db, get_current_user
 from app.agents.front_door_orchestrator import FrontDoorOrchestrator
 from app.agents.recruiter_agent import RecruiterAgent
+from app.agents.action_executor import ActionExecutor
+from app.agents.authority import classify_action_type, ActionTier
 from app.models.user import User
 from app.schemas.front_door import IntakeProgress
 
@@ -49,6 +51,49 @@ class FrontDoorResponse:
 
 # In-memory store for orchestrators (in production, use session memory from DB)
 _orchestrators: dict[str, FrontDoorOrchestrator] = {}
+
+
+async def _execute_autonomous_actions(
+    actions: list[dict[str, Any]],
+    user: User,
+    db: AsyncSession,
+) -> list[dict[str, Any]]:
+    """Execute tier A0/A1 actions in autonomous mode; leave A2+ emitted-only.
+
+    Args:
+        actions: List of actions from orchestrator
+        user: Current user
+        db: Database session
+
+    Returns:
+        Actions with execution results attached for A0/A1 tiers
+    """
+    result_actions = []
+
+    for action in actions:
+        action_type = action.get("type", "")
+        tier = classify_action_type(action_type)
+        action["tier"] = tier.value
+
+        # Only execute A0/A1 actions; A2+ remain emitted-only
+        if tier in (ActionTier.OBSERVE, ActionTier.DRAFT):
+            # Execute in autonomous mode
+            executed = await ActionExecutor.execute_actions(
+                actions=[action],
+                user=user,
+                db=db,
+                autonomous=True,
+                approved=False,
+            )
+            if executed:
+                result_actions.append(executed[0])
+            else:
+                result_actions.append(action)
+        else:
+            # A2 and above: keep as-is, never execute
+            result_actions.append(action)
+
+    return result_actions
 
 
 @router.post("/chat/{session_id}")
@@ -135,6 +180,9 @@ async def front_door_chat(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="No capability profile available for ranking"
                 )
+
+        # Execute tier A0/A1 actions in autonomous mode; leave A2+ emitted-only
+        actions = await _execute_autonomous_actions(actions, user, db)
 
         progress = orch.get_progress()
 
