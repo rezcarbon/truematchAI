@@ -261,6 +261,11 @@ class CognitiveEvolutionLog(Base, TimestampMixin):
         Float, nullable=True, comment="Actual % improvement measured later"
     )
 
+    # Audit details (adjusted families, skipped reasons, predictiveness data)
+    details: Mapped[dict] = mapped_column(
+        JSON, nullable=False, default={}, comment="{adjusted, skipped, predictiveness}"
+    )
+
     # What triggered this
     triggered_by_assessment_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), nullable=True, comment="Assessment that triggered this change"

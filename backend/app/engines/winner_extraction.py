@@ -58,18 +58,25 @@ def compute_winner_signals(
     resume_text: str,
     claims: list[Claim],
     capability_profile: Optional[dict] = None,
+    decision_weights: Optional[dict] = None,
 ) -> dict:
     """
     Compute five winner signal families from resume data.
+
+    STEP 4 - Consume: Uses decision_weights from CognitiveState if provided,
+    else falls back to default equal weights.
 
     Args:
         candidate_profile: Dict with resume_text, skills, etc.
         resume_text: Full resume text
         claims: List of extracted claims
         capability_profile: Optional job profile for context
+        decision_weights: Optional dict with family weights (substance, trajectory,
+                         pedigree, velocity, consistency). If provided, uses these;
+                         else uses default equal weights.
 
     Returns:
-        WinnerSignals dict with family scores, overall, risk_flags, weights
+        WinnerSignals dict with family scores, overall, risk_flags, weights_used
     """
 
     # Parse work experience from resume text
@@ -88,14 +95,27 @@ def compute_winner_signals(
             claim.verification_tier = VerificationTier.corroborated
             claim.confidence = min(claim.confidence + 0.2, 1.0)
 
-    # Weights: equal weight per family
-    weights = {
-        "delivered_outcomes": 0.2,
-        "trajectory": 0.2,
-        "ownership_under_adversity": 0.2,
-        "learning_velocity": 0.2,
-        "consistency": 0.2,
-    }
+    # Use provided weights or fall back to defaults
+    if decision_weights:
+        # Translate legacy vocabulary to canonical names
+        # Legacy keys (substance, trajectory, pedigree, velocity, consistency) are stored
+        # in CognitiveState for backward compatibility
+        weights = {
+            "delivered_outcomes": decision_weights.get("substance", 0.2),
+            "trajectory": decision_weights.get("trajectory", 0.2),
+            "ownership_under_adversity": decision_weights.get("pedigree", 0.2),
+            "learning_velocity": decision_weights.get("velocity", 0.2),
+            "consistency": decision_weights.get("consistency", 0.2),
+        }
+    else:
+        # Default: equal weight per family
+        weights = {
+            "delivered_outcomes": 0.2,
+            "trajectory": 0.2,
+            "ownership_under_adversity": 0.2,
+            "learning_velocity": 0.2,
+            "consistency": 0.2,
+        }
 
     # Compute overall score (weighted average)
     scores = {

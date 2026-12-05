@@ -28,6 +28,7 @@ from app.models.autonomous_settings import AutonomousSettings
 from app.models.billing import Coupon, CreditLedger, Entitlement, Order, WebhookEvent
 from app.models.candidate_archetype import CandidateArchetype
 from app.models.candidate_match import PERSONA_ICONS, CandidateMatch, FitLevel, MatchStatus
+from app.models.candidate_pool_member import CandidatePoolMember
 from app.models.capability_translation import CapabilityTranslation, TranslationStatus
 from app.models.career_coach import (
     CareerCoaching,
@@ -125,6 +126,7 @@ from app.models.transition_analysis import (
 )
 from app.models.user import User, UserRole
 from app.models.user_memory import UserAgentMemory
+from app.models.winner_family_assessment import WinnerFamilyAssessment
 
 __all__ = [
     "TransitionAnalysis",
@@ -150,6 +152,7 @@ __all__ = [
     "AnalysisStatus",
     "AuditTrail",
     "CandidateArchetype",
+    "CandidatePoolMember",
     "CognitiveEvolutionLog",
     "CognitiveState",
     "Company",
@@ -255,4 +258,5 @@ __all__ = [
     "MatchNotification",
     "NotificationStatus",
     "AssessmentDesign",
+    "WinnerFamilyAssessment",
 ]
