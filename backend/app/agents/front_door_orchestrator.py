@@ -161,15 +161,16 @@ class FrontDoorOrchestrator:
     ) -> Tuple[List[dict[str, Any]], List[dict[str, Any]]]:
         """
         Stage 3: Rank candidate pool against finalized profile.
-        
+        Emit both rank and rescue_scan actions (rescue executes post-rank if applicable).
+
         Returns: (actions, rankings_or_empty)
         """
         actions = []
         rankings = []
-        
+
         # Store the profile
         self.capability_profile = profile
-        
+
         # Emit rank action
         actions.append({
             "id": str(uuid.uuid4()),
@@ -180,7 +181,19 @@ class FrontDoorOrchestrator:
                 "ranking_criteria": "overall",
             },
         })
-        
+
+        # Emit rescue_scan action (executes post-rank if rank succeeds and scored_candidates > shortlist_size)
+        actions.append({
+            "id": str(uuid.uuid4()),
+            "type": "rescue_scan",
+            "description": "Identify candidates below shortlist with strong winner signals",
+            "parameters": {
+                "capability_profile": profile.model_dump(),
+                "shortlist_size": 5,
+                "threshold": 0.75,
+            },
+        })
+
         self.current_stage = "ranking"
         return actions, rankings
     

@@ -181,8 +181,43 @@ async def front_door_chat(
                     detail="No capability profile available for ranking"
                 )
 
-        # Execute tier A0/A1 actions in autonomous mode; leave A2+ emitted-only
-        actions = await _execute_autonomous_actions(actions, user, db)
+        # For ranking stage: execute rank and rescue_scan conditionally
+        if orch.current_stage == "ranking":
+            rank_action = next((a for a in actions if a.get("type") == "rank"), None)
+            rescue_action = next((a for a in actions if a.get("type") == "rescue_scan"), None)
+
+            # Execute rank first
+            rank_actions = [rank_action] if rank_action else []
+            executed_actions = await _execute_autonomous_actions(rank_actions, user, db)
+            actions = executed_actions if executed_actions else []
+
+            # Check if rank succeeded and check scored_candidates > shortlist_size (5)
+            if executed_actions and executed_actions[0].get("status") == "completed":
+                rank_result = executed_actions[0].get("result", {})
+                scored_candidates = rank_result.get("scored_candidates", 0)
+
+                # Execute rescue_scan only if scored_candidates > shortlist_size
+                if rescue_action and scored_candidates > 5:
+                    executed_rescue = await _execute_autonomous_actions([rescue_action], user, db)
+                    if executed_rescue:
+                        actions.append(executed_rescue[0])
+
+                        # Add conversational text if rescue found candidates
+                        rescue_result = executed_rescue[0].get("result", {})
+                        rescued_count = len(rescue_result.get("rescued", []))
+                        if rescued_count > 0:
+                            response_text += f" I also found {rescued_count} candidates below the shortlist with strong winner signals - see the rescue results."
+                else:
+                    # Rescue not executed (pool <= cut); add rescue_action as emitted-only
+                    if rescue_action:
+                        actions.append(rescue_action)
+            else:
+                # Rank didn't succeed; add rescue_action emitted-only
+                if rescue_action:
+                    actions.append(rescue_action)
+        else:
+            # Execute tier A0/A1 actions in autonomous mode; leave A2+ emitted-only
+            actions = await _execute_autonomous_actions(actions, user, db)
 
         progress = orch.get_progress()
 

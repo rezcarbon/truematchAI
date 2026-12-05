@@ -854,3 +854,81 @@ class TestFrontDoorActionExecution:
         assert result["tier"] == "A1"
         # rescue_scan may succeed or be pending depending on handler; check tier is correct
         assert result["tier"] == "A1"
+
+
+class TestFrontDoorRescueWiring:
+    """Gate tests (added by Revan): stage 3 emits rank + rescue_scan, and the
+    endpoint executes rescue_scan only when the rank result has a below-cut
+    set (scored_candidates > shortlist_size). Small pools keep it emitted-only."""
+
+    async def _seed_panel(self, db_session, names=None):
+        import uuid
+        import json as _json
+        from pathlib import Path as _Path
+        panel = _json.loads((_Path(__file__).parent / 'fixtures' / 'golden_panel.json').read_text())
+        cands = panel['candidates'] if isinstance(panel, dict) else panel
+        seeded = 0
+        for spec in cands:
+            if names and spec['name'] not in names:
+                continue
+            u = User(email=spec['email'], password_hash='hash', role='candidate')
+            db_session.add(u)
+            await db_session.flush()
+            db_session.add(Resume(
+                id=uuid.uuid4(), user_id=u.id,
+                parsed_data=spec.get('parsed_data'),
+                raw_narrative=spec['resume_text'],
+                supplementary={'extracted_text': spec['resume_text']},
+            ))
+            seeded += 1
+        await db_session.commit()
+        return seeded
+
+    def _inject_ranking_session(self, session_id):
+        from app.api.v1.front_door import _orchestrators
+        from app.agents.front_door_orchestrator import FrontDoorOrchestrator
+        from app.schemas.front_door import CapabilityProfile
+        orch = FrontDoorOrchestrator()
+        orch.current_stage = 'ranking'
+        orch.capability_profile = CapabilityProfile(
+            title='Senior Software Engineer', seniority='senior',
+            required_capabilities=['5+ years SWE', 'system design'],
+            nice_to_have_capabilities=['team leadership'], disqualifiers=[],
+        )
+        _orchestrators[session_id] = orch
+
+    async def test_rescue_executed_when_pool_exceeds_cut(
+        self, client, db_session, recruiter_user, recruiter_token
+    ):
+        import uuid
+        seeded = await self._seed_panel(db_session)
+        assert seeded == 8
+        session_id = f'rescue-gate-{uuid.uuid4().hex[:8]}'
+        self._inject_ranking_session(session_id)
+        headers = {'Authorization': f'Bearer {recruiter_token}', 'Content-Type': 'application/json'}
+        resp = client.post(f'/api/v1/front-door/chat/{session_id}', json={'message': 'Rank the pool.'}, headers=headers)
+        assert resp.status_code == 200, resp.text[:300]
+        actions = resp.json()['actions']
+        rank = next((a for a in actions if a.get('type') == 'rank'), None)
+        rescue = next((a for a in actions if a.get('type') == 'rescue_scan'), None)
+        assert rank is not None and rank.get('result'), 'rank must be executed with a result'
+        assert rank['result']['scored_candidates'] > 5
+        assert rescue is not None, 'rescue_scan action must be present'
+        assert rescue.get('result') is not None, 'rescue_scan must be EXECUTED when scored > cut'
+        assert 'rescued' in rescue['result']
+
+    async def test_rescue_emitted_only_when_pool_within_cut(
+        self, client, db_session, recruiter_user, recruiter_token
+    ):
+        import uuid
+        seeded = await self._seed_panel(db_session, names=['Rezan Khan', 'Sofia Mendez', 'Marcus Chen'])
+        assert seeded == 3
+        session_id = f'rescue-gate-small-{uuid.uuid4().hex[:8]}'
+        self._inject_ranking_session(session_id)
+        headers = {'Authorization': f'Bearer {recruiter_token}', 'Content-Type': 'application/json'}
+        resp = client.post(f'/api/v1/front-door/chat/{session_id}', json={'message': 'Rank the pool.'}, headers=headers)
+        assert resp.status_code == 200, resp.text[:300]
+        actions = resp.json()['actions']
+        rescue = next((a for a in actions if a.get('type') == 'rescue_scan'), None)
+        assert rescue is not None, 'rescue_scan action must still be emitted'
+        assert not rescue.get('result'), 'rescue_scan must NOT execute when pool <= cut'
