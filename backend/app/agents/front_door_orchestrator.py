@@ -2,7 +2,7 @@
 from typing import Any, List, Optional, Tuple
 import uuid
 
-from app.engines.jd_optimization import identify_missing_in_profile
+from app.engines.jd_optimization import identify_missing_in_profile, gap_to_question
 from app.schemas.front_door import RoleBrief, CapabilityProfile, IntakeProgress
 
 
@@ -124,13 +124,15 @@ class FrontDoorOrchestrator:
         gaps = identify_missing_in_profile(profile.model_dump() if profile else {})
 
         if gaps:
-            # Emit clarify action for next gap
+            # Emit clarify action for next gap, converting field name to human-readable question
+            question_text = gap_to_question(gaps[0])
             actions.append({
                 "id": str(uuid.uuid4()),
                 "type": "clarify",
                 "description": "Interrogate for missing profile elements",
                 "parameters": {
-                    "question": gaps[0],
+                    "question": question_text,
+                    "field": gaps[0],  # Include field name for backend tracking
                     "missing": gaps,
                 },
             })
@@ -205,9 +207,12 @@ class FrontDoorOrchestrator:
         # Deterministic fallback: basic extraction from answers
         def _deterministic_build() -> CapabilityProfile:
             skills = []
+            disqualifiers = []
             for answer in self.interrogation_answers.values():
                 words = answer.lower().split()
                 skills.extend(words[:3])
+                # Simple keyword detection for disqualifiers
+                disqualifiers.extend(self._extract_disqualifiers_from_text(answer))
 
             # Merge accumulated answers into role brief fields
             profile_dict = {
@@ -216,6 +221,7 @@ class FrontDoorOrchestrator:
                 "domain": self.role_brief.domain,
                 "required_capabilities": list(set(skills[:5])) if skills else [],
                 "team_size": self.role_brief.team_size,
+                "disqualifiers": list(set(disqualifiers)) if disqualifiers else [],
             }
 
             return CapabilityProfile(**{k: v for k, v in profile_dict.items() if v is not None})
@@ -256,8 +262,10 @@ class FrontDoorOrchestrator:
                         "- team_size: team structure (string, optional)\n"
                         "- work_location: on-site/remote/hybrid (string, optional)\n"
                         "- hard_constraints: non-negotiable requirements (list of strings)\n"
+                        "- disqualifiers: list of explicit disqualifying conditions (list of strings, may be empty)\n"
                         "Extract actionable information from both the brief and answers. "
-                        "Merge fields: if an answer clarifies a field, include it in the profile."
+                        "For disqualifiers: extract any negative criteria mentioned (e.g., 'no startups', 'must work on-site'). "
+                        "If the recruiter says 'none' or 'no disqualifiers', return an empty list for disqualifiers."
                     ),
                     user_content=f"{brief_text}\n{answers_text}",
                     max_tokens=1024,
@@ -275,6 +283,7 @@ class FrontDoorOrchestrator:
                     "team_size": result.get("team_size") or self.role_brief.team_size,
                     "work_location": result.get("work_location"),
                     "hard_constraints": result.get("hard_constraints", []),
+                    "disqualifiers": result.get("disqualifiers", []),  # E-5: Explicitly include disqualifiers
                 }
 
                 return CapabilityProfile(**{k: v for k, v in profile_dict.items() if v is not None})
@@ -284,6 +293,50 @@ class FrontDoorOrchestrator:
 
         # Fallback for offline/mock mode
         return _deterministic_build()
+
+    def _extract_disqualifiers_from_text(self, text: str) -> List[str]:
+        """Extract disqualifiers from freeform recruiter response.
+
+        Uses keyword matching for offline mode. Live mode uses LLM in _build_profile_from_brief_and_answers.
+        """
+        disqualifiers = []
+        text_lower = text.lower()
+
+        # Detect "no disqualifiers" / "none" answers
+        none_patterns = [
+            "no disqualifier",
+            "no deal-breaker",
+            "no hard requirement",
+            "no hard rule",
+            "no blocker",
+            "no showstopper",
+            "^\\s*no\\s*$",
+            "^\\s*none\\s*$",
+            "^\\s*n/a\\s*$",
+        ]
+        for pattern in none_patterns:
+            import re
+            if re.search(pattern, text_lower):
+                # Answer means "no disqualifiers" - return empty list to mark as asked
+                return []
+
+        # Extract specific disqualifier mentions
+        disqualifier_keywords = [
+            ("no startup", "No startup experience"),
+            ("no enterprise", "No enterprise experience"),
+            ("no remote", "No remote work"),
+            ("must be local", "Must work on-site"),
+            ("must be on-site", "Must work on-site"),
+            ("cannot remote", "Cannot work remotely"),
+            ("no freelance", "No freelance background"),
+            ("no contract", "No contract experience"),
+        ]
+
+        for keyword, disq_text in disqualifier_keywords:
+            if keyword in text_lower:
+                disqualifiers.append(disq_text)
+
+        return disqualifiers
     
     def _count_set_fields(self) -> int:
         """Count how many fields from fixed universe are set."""
@@ -344,7 +397,7 @@ class FrontDoorOrchestrator:
 
         next_question = None
         if gaps:
-            next_question = f"Could you clarify the {gaps[0]}?"
+            next_question = gap_to_question(gaps[0])
 
         return IntakeProgress(
             stage=self.current_stage,

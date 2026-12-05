@@ -7,64 +7,66 @@ def identify_missing_in_profile(profile: dict) -> List[str]:
     Identify gaps in a capability profile to surface as clarifying questions.
     E-5: Explicitly asks for disqualifiers and nice-to-have capabilities.
 
-    Returns list of questions about missing fields, e.g.:
-    - "No team structure specified; is this a solo hire or team lead?"
-    - "No remote work policy; is this role 100% on-site?"
-    - "No disqualifiers mentioned; are there any conditions that would rule a candidate out?"
-    - "No nice-to-have capabilities listed; are there preferred but non-critical skills?"
+    Returns list of FIELD NAMES (stable keys) for missing fields, with questions embedded
+    in the return format for display. Field names are:
+    - "team_size", "work_location", "domain", "seniority", "experience_years",
+    - "required_capabilities", "nice_to_have_capabilities", "disqualifiers"
     """
     gaps = []
 
     # Check for team structure
     if "team_size" not in profile and "team_structure" not in profile:
-        gaps.append(
-            "No team structure specified; is this a solo hire, team lead role, or part of a larger team?"
-        )
+        gaps.append("team_size")
 
     # Check for work location / remote policy
     if "work_location" not in profile and "remote_policy" not in profile:
-        gaps.append(
-            "No work location specified; is this role 100% on-site, hybrid, or fully remote?"
-        )
+        gaps.append("work_location")
 
     # Check for domain / domain experience
     if "domain" not in profile and "required_domain_experience" not in profile:
-        gaps.append(
-            "No domain or industry experience requirement specified; are you looking for domain specialists or open to adjacent backgrounds?"
-        )
+        gaps.append("domain")
 
     # Check for seniority if title is too generic
     if "title" in profile and "seniority" not in profile:
         if any(word in profile["title"].lower() for word in ["engineer", "analyst", "manager"]):
-            gaps.append(
-                f"Title '{profile['title']}' doesn't specify seniority level; is this junior, mid-level, senior, or lead?"
-            )
+            gaps.append("seniority")
 
     # Check for experience years
     if "experience_years" not in profile and "required_domain_experience" not in profile:
-        gaps.append(
-            "No experience requirement specified; are you looking for entry-level, mid-career, or highly experienced candidates?"
-        )
+        gaps.append("experience_years")
 
     # Check for required skills
     if not profile.get("required_skills") and not profile.get("required_capabilities"):
-        gaps.append(
-            "No specific skills or capabilities listed; what are the core technical or functional requirements?"
-        )
+        gaps.append("required_capabilities")
 
     # E-5: Check for nice-to-have capabilities (explicitly ask if not mentioned)
     if not profile.get("nice_to_have_capabilities") and not profile.get("preferred_capabilities"):
-        gaps.append(
-            "No nice-to-have capabilities listed; are there preferred but non-critical skills that would enhance a candidate?"
-        )
+        gaps.append("nice_to_have_capabilities")
 
     # E-5: Check for disqualifiers (explicitly ask if not mentioned)
+    # KEY FIX: Use stable field name "disqualifiers" so we can track when it's been asked
     if not profile.get("disqualifiers"):
-        gaps.append(
-            "No disqualifiers mentioned; are there any conditions that would rule a candidate out (e.g., no enterprise experience, cannot work on-site, etc.)?"
-        )
+        gaps.append("disqualifiers")
 
     return gaps
+
+
+def gap_to_question(gap: str) -> str:
+    """Convert gap field name to a human-readable clarifying question.
+
+    Used by orchestrator to display questions to recruiters.
+    """
+    questions_map = {
+        "team_size": "No team structure specified; is this a solo hire, team lead role, or part of a larger team?",
+        "work_location": "No work location specified; is this role 100% on-site, hybrid, or fully remote?",
+        "domain": "No domain or industry experience requirement specified; are you looking for domain specialists or open to adjacent backgrounds?",
+        "seniority": "No seniority level specified; is this junior, mid-level, senior, or lead?",
+        "experience_years": "No experience requirement specified; are you looking for entry-level, mid-career, or highly experienced candidates?",
+        "required_capabilities": "No specific skills or capabilities listed; what are the core technical or functional requirements?",
+        "nice_to_have_capabilities": "No nice-to-have capabilities listed; are there preferred but non-critical skills that would enhance a candidate?",
+        "disqualifiers": "No disqualifiers mentioned; are there any conditions that would rule a candidate out (e.g., no enterprise experience, cannot work on-site, etc.)?",
+    }
+    return questions_map.get(gap, f"Could you clarify the {gap}?")
 
 
 def optimize_capability_profile(

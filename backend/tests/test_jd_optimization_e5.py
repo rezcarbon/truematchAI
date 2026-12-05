@@ -21,10 +21,8 @@ class TestE5InterrogationDepth:
 
         gaps = identify_missing_in_profile(profile)
 
-        # Should include disqualifier question
-        disqualifier_q = [g for g in gaps if "disqualifier" in g.lower()]
-        assert len(disqualifier_q) > 0
-        assert any("rule" in g.lower() or "condition" in g.lower() for g in disqualifier_q)
+        # Should include disqualifiers field name in gaps
+        assert "disqualifiers" in gaps
 
     def test_identify_missing_nice_to_have_question(self):
         """E-5: Should ask about nice-to-have capabilities if not mentioned."""
@@ -37,9 +35,8 @@ class TestE5InterrogationDepth:
 
         gaps = identify_missing_in_profile(profile)
 
-        # Should include nice-to-have question
-        nice_to_have_q = [g for g in gaps if "nice" in g.lower() or "prefer" in g.lower()]
-        assert len(nice_to_have_q) > 0
+        # Should include nice_to_have_capabilities field name in gaps
+        assert "nice_to_have_capabilities" in gaps
 
     def test_all_three_categories_present(self):
         """E-5: Profile has required, nice-to-have, and disqualifiers."""
@@ -53,11 +50,8 @@ class TestE5InterrogationDepth:
         gaps = identify_missing_in_profile(profile)
 
         # Should NOT ask for any of the three categories
-        disqualifier_q = [g for g in gaps if "disqualifier" in g.lower()]
-        nice_to_have_q = [g for g in gaps if "nice" in g.lower() or "prefer" in g.lower()]
-
-        assert len(disqualifier_q) == 0, "Should not ask for disqualifiers when present"
-        assert len(nice_to_have_q) == 0, "Should not ask for nice-to-have when present"
+        assert "disqualifiers" not in gaps, "Should not ask for disqualifiers when present"
+        assert "nice_to_have_capabilities" not in gaps, "Should not ask for nice-to-have when present"
 
     def test_profile_has_all_three_categories(self):
         """E-5: Verify profile_has_all_three_categories() correctly checks structure."""

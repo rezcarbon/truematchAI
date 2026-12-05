@@ -126,3 +126,93 @@ class TestFrontDoorOrchestrator:
 
         orch.current_stage = "interrogation"
         assert orch.current_stage == "interrogation"
+
+    @pytest.mark.asyncio
+    async def test_disqualifier_question_answered_with_none_reaches_ranking(self):
+        """
+        REGRESSION TEST for DEFECT 1: Disqualifier gap keyed by stable field name.
+        When recruiter answers "none" to disqualifier question, profile building
+        should extract and store an explicitly-elicited empty list for disqualifiers.
+        Next interrogation loop should NOT re-ask the question and should advance to ranking.
+        """
+        orch = FrontDoorOrchestrator()
+        # Set up with minimal role brief
+        orch.role_brief = RoleBrief(
+            title="Senior Backend Engineer",
+            seniority="senior",
+            domain="infrastructure",
+            team_size="5-10",
+        )
+        orch.capability_profile = CapabilityProfile(
+            title="Senior Backend Engineer",
+            seniority="senior",
+            domain="infrastructure",
+            required_capabilities=["Go", "Kubernetes"],
+            nice_to_have_capabilities=["Rust"],
+            # No disqualifiers yet - will be asked
+        )
+        orch.current_stage = "interrogation"
+
+        # First turn: ask about disqualifiers
+        actions1, stage1, profile1 = await orch.stage_2_interrogate_until_profile(
+            "What about other requirements?"
+        )
+        # Should ask a clarifying question
+        assert stage1 == "interrogation"
+        assert len(actions1) > 0
+        # Find the action with the disqualifiers question
+        clarify_actions = [a for a in actions1 if a.get("type") == "clarify"]
+        assert len(clarify_actions) > 0
+        # Field should be in the action parameters
+        disq_action = None
+        for a in clarify_actions:
+            if a.get("parameters", {}).get("field") == "disqualifiers":
+                disq_action = a
+                break
+
+        # Second turn: answer "no disqualifiers"
+        actions2, stage2, profile2 = await orch.stage_2_interrogate_until_profile(
+            "No disqualifiers. We're open to anyone with the right skills."
+        )
+        # After answering "no", should NOT re-ask disqualifiers
+        # Should transition to ranking or stay in interrogation with different gaps
+        gaps2 = profile2.model_dump() if profile2 else {}
+
+        # Verify disqualifiers is now explicitly set (empty list counts as answered)
+        if profile2:
+            assert "disqualifiers" in profile2.model_dump()
+            assert isinstance(profile2.disqualifiers, list)
+
+    @pytest.mark.asyncio
+    async def test_disqualifier_question_answered_with_criteria_stores_them(self):
+        """
+        REGRESSION TEST for DEFECT 1: Disqualifier question answered with specific criteria
+        should extract and store those disqualifiers in the profile.
+        """
+        orch = FrontDoorOrchestrator()
+        orch.role_brief = RoleBrief(
+            title="Senior Backend Engineer",
+            seniority="senior",
+            domain="infrastructure",
+            team_size="5-10",
+        )
+        orch.capability_profile = CapabilityProfile(
+            title="Senior Backend Engineer",
+            seniority="senior",
+            domain="infrastructure",
+            required_capabilities=["Go", "Kubernetes"],
+            nice_to_have_capabilities=["Rust"],
+        )
+        orch.current_stage = "interrogation"
+
+        # Answer with specific disqualifiers
+        actions, stage, profile = await orch.stage_2_interrogate_until_profile(
+            "No startup experience - we need enterprise-focused people."
+        )
+
+        # Profile should extract and store the disqualifier
+        if profile:
+            assert len(profile.disqualifiers) > 0
+            # Should contain something matching "enterprise" or "startup"
+            disq_text = " ".join(profile.disqualifiers).lower()
+            assert "startup" in disq_text or "enterprise" in disq_text

@@ -17,25 +17,12 @@ router = APIRouter()
 logger = logging.getLogger("truematch.companies")
 
 
-@router.post("/", response_model=CompanyResponse, status_code=status.HTTP_201_CREATED)
-async def create_company(
+async def _create_company_impl(
     payload: CompanyCreateRequest,
     user: CurrentUser,
     db: DBSession,
 ) -> CompanyResponse:
-    """Create a new company for the authenticated user.
-
-    Args:
-        payload: Company creation request with name and optional fields
-        user: Current authenticated user
-        db: Database session
-
-    Returns:
-        Created company with id, name, and timestamps
-
-    Raises:
-        409 Conflict: If user already has a company_id
-    """
+    """Internal implementation of create_company shared by both / and "" routes."""
     if user.company_id is not None:
         raise ConflictError(
             "User already belongs to a company",
@@ -63,6 +50,50 @@ async def create_company(
         created_at=company.created_at,
         updated_at=company.updated_at,
     )
+
+
+@router.post("", response_model=CompanyResponse, status_code=status.HTTP_201_CREATED)
+async def create_company_no_slash(
+    payload: CompanyCreateRequest,
+    user: CurrentUser,
+    db: DBSession,
+) -> CompanyResponse:
+    """Create a new company for the authenticated user (no trailing slash).
+
+    Args:
+        payload: Company creation request with name and optional fields
+        user: Current authenticated user
+        db: Database session
+
+    Returns:
+        Created company with id, name, and timestamps
+
+    Raises:
+        409 Conflict: If user already has a company_id
+    """
+    return await _create_company_impl(payload, user, db)
+
+
+@router.post("/", response_model=CompanyResponse, status_code=status.HTTP_201_CREATED)
+async def create_company(
+    payload: CompanyCreateRequest,
+    user: CurrentUser,
+    db: DBSession,
+) -> CompanyResponse:
+    """Create a new company for the authenticated user (trailing slash).
+
+    Args:
+        payload: Company creation request with name and optional fields
+        user: Current authenticated user
+        db: Database session
+
+    Returns:
+        Created company with id, name, and timestamps
+
+    Raises:
+        409 Conflict: If user already has a company_id
+    """
+    return await _create_company_impl(payload, user, db)
 
 
 @router.get("/me", response_model=CompanyResponse)
