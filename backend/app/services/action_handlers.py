@@ -219,6 +219,34 @@ class SendActionParams(BaseModel):
     )
 
 
+class RescueScanActionParams(BaseModel):
+    """Validated parameters for rescue scan actions (E-4)."""
+
+    capability_profile: dict = Field(
+        ..., description="Job capability profile (same as used in ranking)"
+    )
+    pool_selector: Optional[dict] = Field(
+        None,
+        description='Pool selector e.g., {"type": "tenant_pool"} or {"type": "resume_ids", "ids": [...]}',
+    )
+    shortlist_size: int = Field(
+        5, ge=1, le=20, description="Shortlist cutoff size (default 5)"
+    )
+    threshold: float = Field(
+        0.75, ge=0.0, le=1.0, description="Winner overall score threshold for rescue (default 0.75)"
+    )
+
+    @field_validator("capability_profile", mode="after")
+    @classmethod
+    def validate_capability_profile(cls, v):
+        """Validate capability_profile is a dict."""
+        if not isinstance(v, dict):
+            raise ValueError("capability_profile must be a dict")
+        if not v:
+            raise ValueError("capability_profile cannot be empty")
+        return v
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # Action Handlers
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -777,6 +805,35 @@ class RankActionHandler(ActionHandler):
                         resume_text=resume_text,
                     )
 
+                # E-3: Extract and verify claims, compute winner signals
+                winner_signals = None
+                risk_flags = []
+                try:
+                    from app.engines.winner_extraction import extract_claims, compute_winner_signals
+
+                    claims = extract_claims(resume_text)
+                    winner_signals = compute_winner_signals(
+                        candidate_profile={
+                            "resume_text": resume_text,
+                            "skills": match_result.skills_aligned,
+                            "experience_years": 0,
+                        },
+                        resume_text=resume_text,
+                        claims=claims,
+                        capability_profile=capability_profile,
+                    )
+
+                    # Blend semantic score with E-3 winner signals (30/70 weight favoring E-3)
+                    winner_score = sum(winner_signals["signal_family_scores"].values()) / 5 * 100
+                    score = int((score * 0.3) + (winner_score * 0.7))  # 30/70 blend
+
+                    risk_flags = winner_signals.get("risk_flags", [])
+                except Exception as e:
+                    logger.warning(
+                        f"Winner signal extraction failed for {resume.id}: {e}",
+                        extra={"resume_id": str(resume.id)},
+                    )
+
                 result = {
                     "candidate_id": str(resume.user_id),
                     "resume_id": str(resume.id),
@@ -792,6 +849,12 @@ class RankActionHandler(ActionHandler):
                 if disqualified:
                     result["disqualified"] = True
                     result["disqualify_reason"] = disqualify_reason
+
+                # E-3: Add winner signals and risk flags
+                if winner_signals:
+                    result["winner_signals"] = winner_signals
+                if risk_flags:
+                    result["risk_flags"] = risk_flags
 
                 scored.append(result)
 
@@ -970,6 +1033,226 @@ class RankActionHandler(ActionHandler):
                     return True, f"Resume contains disqualifying phrase: '{disq}'"
 
         return False, None
+
+    @staticmethod
+    async def rescue_scan(
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        capability_profile: dict,
+        pool_selector: Optional[dict] = None,
+        shortlist_size: int = 5,
+        threshold: float = 0.75,
+    ) -> dict:
+        """Scan candidates for rescue: those who scored below shortlist cut but have winner signals >= threshold.
+
+        Returns: {scanned, shortlist_size, threshold, rescued: [...]}
+        """
+        from app.engines.winner_extraction import extract_claims, compute_winner_signals
+
+        # Phase 1: Run standard ranking on full pool
+        all_ranked = await RankActionHandler._rank_by_profile(
+            db=db,
+            user_id=user_id,
+            capability_profile=capability_profile,
+            candidate_ids=None,  # Fetch all
+            criteria="overall",
+        )
+
+        # Sort by score descending
+        all_ranked.sort(key=lambda r: r.get("score", 0), reverse=True)
+
+        scanned = len(all_ranked)
+        shortlist = all_ranked[:shortlist_size]
+        shortlist_ids = {r["resume_id"] for r in shortlist}
+
+        # Phase 2: Extract winner signals for candidates below shortlist cut
+        rescued = []
+        for ranked_entry in all_ranked[shortlist_size:]:
+            resume_id = ranked_entry.get("resume_id")
+            candidate_id = ranked_entry.get("candidate_id")
+
+            if not resume_id or not candidate_id:
+                continue
+
+            # Fetch resume text
+            try:
+                resume = await db.get(Resume, uuid.UUID(resume_id))
+            except Exception:
+                continue
+
+            if not resume or not resume.raw_narrative:
+                continue
+
+            resume_text = resume.raw_narrative
+
+            # Extract claims and compute winner signals
+            try:
+                claims = extract_claims(resume_text)
+                winner_signals = compute_winner_signals(
+                    candidate_profile={},
+                    resume_text=resume_text,
+                    claims=claims,
+                    capability_profile=capability_profile,
+                )
+            except Exception as e:
+                logger.warning(f"Winner signal extraction failed for {candidate_id}: {e}")
+                continue
+
+            # Check if winner_overall >= threshold
+            winner_overall = winner_signals.get("overall_score", 0.0)
+            if winner_overall < threshold:
+                continue
+
+            # Phase 3: Diagnose filter failures
+            filter_failures = []
+
+            # Check if disqualified
+            if ranked_entry.get("disqualified"):
+                filter_failures.append({
+                    "criterion": "disqualifier",
+                    "reason": ranked_entry.get("disqualify_reason", "Flagged as disqualified"),
+                })
+
+            # Check criterion evaluations for not_met items
+            criterion_evals = ranked_entry.get("criterion_evaluations", [])
+            for criterion_eval in criterion_evals:
+                if criterion_eval.get("category") == "required" and criterion_eval.get("status") == "not_met":
+                    criterion_name = criterion_eval.get("criterion", "unknown")
+                    # Check if winner signals have evidence for this
+                    has_evidence = False
+                    for claim in claims:
+                        if criterion_name.lower() in claim.text.lower():
+                            has_evidence = True
+                            break
+                    if has_evidence:
+                        filter_failures.append({
+                            "criterion": criterion_name,
+                            "reason": f"Required '{criterion_name}' evaluated as not_met in profile matching, but candidate claims evidence: {claim.text}",
+                        })
+
+            # Check for title mismatch
+            profile_title = capability_profile.get("title", "")
+            profile_seniority = capability_profile.get("seniority", "")
+            candidate_title = ranked_entry.get("candidate_title", "")
+
+            if profile_title and candidate_title and profile_title.lower() not in candidate_title.lower():
+                if profile_seniority:
+                    filter_failures.append({
+                        "criterion": "title",
+                        "reason": f"Profile requires '{profile_title}' (seniority: {profile_seniority}), candidate has '{candidate_title}'",
+                    })
+
+            # Check score components (lowest scoring components)
+            score = ranked_entry.get("score", 0)
+            semantic_score = ranked_entry.get("semantic_score", 0)
+            if semantic_score < 50 and score < 60:
+                filter_failures.append({
+                    "criterion": "semantic_match",
+                    "reason": f"Semantic match score {semantic_score}/100 below typical threshold, but winner signals score {winner_overall:.2f} indicates capability",
+                })
+
+            # Get top evidence claims
+            top_evidence = []
+            for claim in claims[:3]:
+                if claim.quantified:
+                    top_evidence.append(claim.text)
+
+            rescue_entry = {
+                "candidate_id": str(resume_id),  # Use resume_id as unique identifier
+                "winner_overall": round(winner_overall, 2),
+                "winner_family_scores": {
+                    k: round(v, 2)
+                    for k, v in winner_signals.get("signal_family_scores", {}).items()
+                },
+                "top_evidence_claims": top_evidence,
+                "filter_failures": filter_failures,
+            }
+
+            rescued.append(rescue_entry)
+
+        # Sort by winner_overall descending
+        rescued.sort(key=lambda r: r["winner_overall"], reverse=True)
+
+        return {
+            "scanned": scanned,
+            "shortlist_size": shortlist_size,
+            "threshold": threshold,
+            "rescued": rescued[:15],  # Limit to top 15
+        }
+
+
+class RescueScanActionHandler(ActionHandler):
+    """Handle rescue scan actions (E-4).
+
+    Scans candidates who failed standard ranking filters to identify
+    those with strong winner signals despite filter failures.
+    """
+
+    @staticmethod
+    async def handle(
+        action: dict,
+        user: User,
+        db: AsyncSession,
+    ) -> dict:
+        """Execute rescue scan."""
+        try:
+            # Validate parameters
+            try:
+                params = RescueScanActionParams(**action.get("parameters", {}))
+            except Exception as e:
+                logger.warning(
+                    f"Rescue scan action validation failed: {e}",
+                    extra={"action_id": action.get("id"), "user_id": str(user.id)},
+                )
+                action["status"] = "failed"
+                action["result"] = {"error": f"Validation error: {str(e)}"}
+                return action
+
+            # Execute rescue scan
+            result = await RankActionHandler.rescue_scan(
+                db=db,
+                user_id=user.id,
+                capability_profile=params.capability_profile,
+                pool_selector=params.pool_selector,
+                shortlist_size=params.shortlist_size,
+                threshold=params.threshold,
+            )
+
+            action["status"] = "completed"
+            action["result"] = result
+
+            logger.info(
+                "Rescue scan completed",
+                extra={
+                    "action_id": action.get("id"),
+                    "user_id": str(user.id),
+                    "scanned": result.get("scanned"),
+                    "rescued": len(result.get("rescued", [])),
+                },
+            )
+
+            await db.commit()
+
+        except ValueError as e:
+            logger.warning(
+                f"Rescue scan action failed: {e}",
+                extra={"action_id": action.get("id"), "user_id": str(user.id)},
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+        except Exception as e:
+            logger.error(
+                f"Rescue scan action failed: {e}",
+                extra={
+                    "action_id": action.get("id"),
+                    "user_id": str(user.id),
+                    "error_type": type(e).__name__,
+                },
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+
+        return action
 
 
 class ScheduleActionHandler(ActionHandler):
@@ -1545,6 +1828,7 @@ ACTION_HANDLERS = {
     "upload": UploadActionHandler,
     "analyze": AnalyzeActionHandler,
     "rank": RankActionHandler,
+    "rescue_scan": RescueScanActionHandler,
     "schedule": ScheduleActionHandler,
     "approve": ApproveActionHandler,
     "send": SendActionHandler,
