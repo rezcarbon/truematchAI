@@ -4,14 +4,21 @@ from __future__ import annotations
 import logging
 import uuid
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select, update
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.deps import CurrentUser, DBSession
 from app.models.company import Company
-from app.models.user import User
-from app.schemas.companies import CompanyCreateRequest, CompanyResponse
+from app.models.resume import Resume
+from app.models.user import User, UserRole
+from app.schemas.companies import (
+    CompanyCreateRequest,
+    CompanyResponse,
+    SeedCandidatesRequest,
+    SeedCandidatesResponse,
+    SeedCandidateResponse,
+)
 
 router = APIRouter()
 logger = logging.getLogger("truematch.companies")
@@ -135,3 +142,89 @@ async def get_current_company(
         created_at=company.created_at,
         updated_at=company.updated_at,
     )
+
+
+@router.post("/seed-candidates", response_model=SeedCandidatesResponse, status_code=status.HTTP_201_CREATED)
+async def seed_candidates(
+    payload: SeedCandidatesRequest,
+    user: CurrentUser,
+    db: DBSession,
+) -> SeedCandidatesResponse:
+    """Seed golden panel candidates for recruiter's company (dogfood data).
+
+    Creates candidate users and resumes without sign-in capability. Idempotent:
+    skips candidates with existing email addresses.
+
+    Args:
+        payload: List of candidates to seed (1-20)
+        user: Current authenticated user (must be recruiter)
+        db: Database session
+
+    Returns:
+        Created and skipped candidate lists
+
+    Raises:
+        400 Bad Request: If user has no company_id
+        403 Forbidden: If user is not a recruiter
+    """
+    if user.role != UserRole.recruiter:
+        raise HTTPException(
+            status_code=403, detail="Only recruiters can seed candidates"
+        )
+
+    if user.company_id is None:
+        raise HTTPException(
+            status_code=400, detail="User does not belong to any company"
+        )
+
+    created: list[SeedCandidateResponse] = []
+    skipped: list[dict] = []
+
+    for candidate in payload.candidates:
+        existing_user = await db.scalar(
+            select(User).where(User.email == candidate.email)
+        )
+
+        if existing_user is not None:
+            skipped.append({
+                "email": candidate.email,
+                "name": candidate.name,
+                "reason": "User with this email already exists",
+            })
+            continue
+
+        candidate_user = User(
+            email=candidate.email,
+            role=UserRole.candidate,
+            company_id=user.company_id,
+            display_name=candidate.name,
+            password_hash=None,
+        )
+        db.add(candidate_user)
+        await db.flush()
+
+        supplementary = {
+            "extracted_text": candidate.resume_text,
+            "source": "dogfood_seed",
+        }
+
+        resume = Resume(
+            user_id=candidate_user.id,
+            parsed_data=candidate.parsed_data,
+            supplementary=supplementary,
+        )
+        db.add(resume)
+        await db.flush()
+
+        created.append(
+            SeedCandidateResponse(
+                candidate_id=candidate_user.id,
+                resume_id=resume.id,
+                name=candidate.name,
+                email=candidate.email,
+            )
+        )
+
+    await db.commit()
+
+    return SeedCandidatesResponse(created=created, skipped=skipped)

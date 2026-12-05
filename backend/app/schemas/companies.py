@@ -35,3 +35,38 @@ class CompanyResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class SeedCandidate(BaseModel):
+    """Candidate data for seeding."""
+
+    name: str = Field(..., min_length=1, max_length=255, description="Candidate name")
+    email: str = Field(..., description="Candidate email")
+    resume_text: str = Field(..., description="Full resume/CV text")
+    parsed_data: Optional[dict] = Field(
+        None, description="Pre-parsed candidate data (work_experience, skills, education, achievements)"
+    )
+
+
+class SeedCandidatesRequest(BaseModel):
+    """Request to seed candidates for a company."""
+
+    candidates: list[SeedCandidate] = Field(
+        ..., min_items=1, max_items=20, description="List of candidates to seed (1-20)"
+    )
+
+
+class SeedCandidateResponse(BaseModel):
+    """Response for a seeded candidate."""
+
+    candidate_id: UUID
+    resume_id: UUID
+    name: str
+    email: str
+
+
+class SeedCandidatesResponse(BaseModel):
+    """Response from seed candidates endpoint."""
+
+    created: list[SeedCandidateResponse] = Field(description="Successfully created candidates")
+    skipped: list[dict] = Field(default_factory=list, description="Skipped candidates (already exist)")
