@@ -24,6 +24,7 @@ from app.api.v1 import (
     chat,
     chat_actions,
     chat_streaming,
+    companies,
     compliance,
     connectors,
     cv_analysis,
@@ -57,6 +58,7 @@ from app.api.v1.admin import autonomous
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(companies.router, prefix="/companies", tags=["companies"])
 api_router.include_router(resume_upload.router, tags=["resume-upload"])  # Resume upload
 api_router.include_router(jobs_management.router, tags=["jobs"])  # Job management
 api_router.include_router(assessment_results.router, tags=["assessment-results"])  # Assessment results
