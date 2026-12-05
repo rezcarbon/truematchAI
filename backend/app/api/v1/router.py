@@ -30,6 +30,7 @@ from app.api.v1 import (
     decisions,
     dei_analytics,
     files,
+    front_door,
     governance_reviews,
     jd_simulation,
     jobs_management,
@@ -88,6 +89,7 @@ api_router.include_router(training_data.router)  # Training data upload & chat
 api_router.include_router(chat.router)
 api_router.include_router(chat_streaming.router)  # SSE streaming for real-time progress
 api_router.include_router(chat_actions.router)  # Action confirmation and execution
+api_router.include_router(front_door.router)  # Front-door intake: role brief → ranking
 api_router.include_router(agent_plans.router)  # Durable agent-plan status
 api_router.include_router(agent_configs.router)  # Agent config management (CRUD, approval workflow)
 api_router.include_router(agent_configs_extended.router)  # Extended: export, batch, notifications

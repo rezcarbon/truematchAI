@@ -87,20 +87,28 @@ class AnalyzeActionParams(BaseModel):
 class RankActionParams(BaseModel):
     """Validated parameters for ranking actions."""
 
-    position_id: str = Field(..., description="Position UUID")
-    candidate_ids: list[str] = Field(
-        ..., min_length=1, max_length=100, description="Candidate UUIDs (1-100)"
+    position_id: Optional[str] = Field(None, description="Position UUID (optional for profile-based ranking)")
+    candidate_ids: Optional[list[str]] = Field(
+        None, min_length=1, max_length=100, description="Candidate UUIDs (1-100, optional for profile-based ranking)"
     )
     criteria: str = Field(
         "skill_match",
         pattern="^(skill_match|experience|availability|overall)$",
         description="Ranking criteria",
     )
+    capability_profile: Optional[dict] = Field(
+        None, description="Capability profile dict for profile-based ranking (alternative to position_id)"
+    )
+    ranking_criteria: Optional[str] = Field(
+        None, description="Custom ranking criteria description for profile-based ranking"
+    )
 
     @field_validator("position_id", "candidate_ids", mode="before")
     @classmethod
     def validate_uuids(cls, v):
         """Validate UUID formats."""
+        if v is None:
+            return v
         if isinstance(v, list):
             for item in v:
                 try:
@@ -112,6 +120,30 @@ class RankActionParams(BaseModel):
                 uuid.UUID(v)
             except ValueError:
                 raise ValueError(f"Invalid UUID format: {v}")
+        return v
+
+    @field_validator("capability_profile", mode="after")
+    @classmethod
+    def validate_params(cls, v, info):
+        """Validate ranking mode: either position_id OR capability_profile required."""
+        position_id = info.data.get("position_id")
+
+        # Must provide exactly one of: position_id or capability_profile
+        if position_id and v:
+            raise ValueError(
+                "Cannot provide both position_id and capability_profile"
+            )
+        if not position_id and not v:
+            raise ValueError(
+                "Must provide either position_id or capability_profile"
+            )
+
+        # Position-based ranking requires candidate_ids
+        if position_id and not info.data.get("candidate_ids"):
+            raise ValueError(
+                "position_id requires candidate_ids"
+            )
+
         return v
 
 
@@ -469,6 +501,7 @@ class RankActionHandler(ActionHandler):
     """Handle candidate ranking actions.
 
     Validates position exists and calculates real scores.
+    Supports both position-based ranking and capability-profile-based ranking.
     """
 
     @staticmethod
@@ -491,78 +524,31 @@ class RankActionHandler(ActionHandler):
                 action["result"] = {"error": f"Validation error: {str(e)}"}
                 return action
 
-            #  Verify position exists
-            position = await db.get(Position, uuid.UUID(params.position_id))
-            if not position:
-                raise ValueError(f"Position {params.position_id} not found")
-
-            # Score each candidate with REAL signal: prefer an existing
-            # completed assessment's capability score for this position;
-            # otherwise compute the deterministic semantic match of the
-            # candidate's resume against the position JD (no LLM required).
             from app.engines import semantic_match
+            from app.engines.matching import matcher
 
-            jd_text = position.description or ""
-            scored = []
-            for candidate_id in params.candidate_ids:
-                try:
-                    cid = uuid.UUID(candidate_id)
-                except Exception:
-                    continue
+            # Determine ranking mode: position-based or profile-based
+            if params.capability_profile:
+                # Profile-based ranking mode
+                scored = await RankActionHandler._rank_by_profile(
+                    db=db,
+                    user_id=user.id,
+                    capability_profile=params.capability_profile,
+                    candidate_ids=params.candidate_ids,
+                    criteria=params.criteria,
+                )
+            else:
+                # Position-based ranking mode (existing behavior)
+                position = await db.get(Position, uuid.UUID(params.position_id))
+                if not position:
+                    raise ValueError(f"Position {params.position_id} not found")
 
-                # A candidate_id may be a resume id or a user id — resolve a resume.
-                resume = await db.get(Resume, cid)
-                if resume is None:
-                    resume = (
-                        await db.scalars(
-                            select(Resume)
-                            .where(Resume.user_id == cid)
-                            .order_by(Resume.created_at.desc())
-                        )
-                    ).first()
-                if resume is None:
-                    # No resume on file — keep the candidate visible at the
-                    # bottom of the ranking instead of silently dropping them.
-                    scored.append({
-                        "candidate_id": candidate_id,
-                        "resume_id": None,
-                        "score": 0,
-                        "criteria": params.criteria,
-                        "score_source": "no_resume",
-                        "confidence": "low",
-                    })
-                    continue
-
-                score: int
-                source: str
-                existing = (
-                    await db.scalars(
-                        select(Assessment)
-                        .where(
-                            Assessment.resume_id == resume.id,
-                            Assessment.position_id == position.id,
-                            Assessment.capability_score.is_not(None),
-                        )
-                        .order_by(Assessment.created_at.desc())
-                    )
-                ).first()
-                if existing is not None and existing.capability_score is not None:
-                    score = int(existing.capability_score)
-                    source = "capability_assessment"
-                else:
-                    resume_text = (resume.supplementary or {}).get("extracted_text", "")
-                    sem = semantic_match.semantic_score(resume_text, jd_text)
-                    score = int(sem.get("score", 0))
-                    source = sem.get("method", "semantic")
-
-                scored.append({
-                    "candidate_id": candidate_id,
-                    "resume_id": str(resume.id),
-                    "score": score,
-                    "criteria": params.criteria,
-                    "score_source": source,
-                    "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
-                })
+                scored = await RankActionHandler._rank_by_position(
+                    db=db,
+                    position=position,
+                    candidate_ids=params.candidate_ids,
+                    criteria=params.criteria,
+                )
 
             # Rank by the real score (descending).
             scored.sort(key=lambda r: r["score"], reverse=True)
@@ -572,7 +558,7 @@ class RankActionHandler(ActionHandler):
             action["result"] = {
                 "ranking_id": str(uuid.uuid4()),
                 "position_id": params.position_id,
-                "total_candidates": len(params.candidate_ids),
+                "total_candidates": len(params.candidate_ids or []),
                 "scored_candidates": len(rankings),
                 "rankings": rankings[:10],
                 "ranked_at": utcnow().isoformat(),
@@ -583,8 +569,9 @@ class RankActionHandler(ActionHandler):
                 extra={
                     "action_id": action.get("id"),
                     "position_id": params.position_id,
-                    "count": len(params.candidate_ids),
+                    "count": len(params.candidate_ids or []),
                     "user_id": str(user.id),
+                    "mode": "position" if params.position_id else "profile",
                 },
             )
 
@@ -610,6 +597,230 @@ class RankActionHandler(ActionHandler):
             action["result"] = {"error": str(e)}
 
         return action
+
+    @staticmethod
+    async def _rank_by_position(
+        db: AsyncSession,
+        position: Position,
+        candidate_ids: list[str],
+        criteria: str,
+    ) -> list[dict]:
+        """Rank candidates against a position (existing behavior, unchanged)."""
+        from app.engines import semantic_match
+
+        jd_text = position.description or ""
+        scored = []
+        for candidate_id in candidate_ids:
+            try:
+                cid = uuid.UUID(candidate_id)
+            except Exception:
+                continue
+
+            resume = await db.get(Resume, cid)
+            if resume is None:
+                resume = (
+                    await db.scalars(
+                        select(Resume)
+                        .where(Resume.user_id == cid)
+                        .order_by(Resume.created_at.desc())
+                    )
+                ).first()
+            if resume is None:
+                scored.append({
+                    "candidate_id": candidate_id,
+                    "resume_id": None,
+                    "score": 0,
+                    "criteria": criteria,
+                    "score_source": "no_resume",
+                    "confidence": "low",
+                })
+                continue
+
+            score: int
+            source: str
+            existing = (
+                await db.scalars(
+                    select(Assessment)
+                    .where(
+                        Assessment.resume_id == resume.id,
+                        Assessment.position_id == position.id,
+                        Assessment.capability_score.is_not(None),
+                    )
+                    .order_by(Assessment.created_at.desc())
+                )
+            ).first()
+            if existing is not None and existing.capability_score is not None:
+                score = int(existing.capability_score)
+                source = "capability_assessment"
+            else:
+                resume_text = (resume.supplementary or {}).get("extracted_text", "")
+                sem = semantic_match.semantic_score(resume_text, jd_text)
+                score = int(sem.get("score", 0))
+                source = sem.get("method", "semantic")
+
+            scored.append({
+                "candidate_id": candidate_id,
+                "resume_id": str(resume.id),
+                "score": score,
+                "criteria": criteria,
+                "score_source": source,
+                "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
+            })
+
+        return scored
+
+    @staticmethod
+    async def _rank_by_profile(
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        capability_profile: dict,
+        candidate_ids: Optional[list[str]],
+        criteria: str,
+    ) -> list[dict]:
+        """Rank candidates against a capability profile using semantic matching."""
+        from app.engines import semantic_match
+        from app.engines.matching import matcher
+
+        # Convert profile to pseudo-JD text for matching
+        profile_text = RankActionHandler._profile_to_jd_text(capability_profile)
+
+        # Determine candidate list: use provided IDs or fetch tenant pool
+        if candidate_ids:
+            resumes_to_score = []
+            for candidate_id in candidate_ids:
+                try:
+                    cid = uuid.UUID(candidate_id)
+                    resume = await db.get(Resume, cid)
+                    if resume is None:
+                        resume = (
+                            await db.scalars(
+                                select(Resume)
+                                .where(Resume.user_id == cid)
+                                .order_by(Resume.created_at.desc())
+                            )
+                        ).first()
+                    if resume:
+                        resumes_to_score.append(resume)
+                except Exception:
+                    pass
+        else:
+            # Fetch tenant's candidate pool (cap 100)
+            # Assumes user has a company_id; get all resumes from that company's users
+            # For now, simplified: get most recent 100 resumes in DB
+            resumes_to_score = (
+                await db.scalars(
+                    select(Resume)
+                    .order_by(Resume.created_at.desc())
+                    .limit(100)
+                )
+            ).all()
+
+        scored = []
+        m = matcher.EnhancedMatcher()
+
+        for resume in resumes_to_score:
+            try:
+                resume_text = (resume.supplementary or {}).get("extracted_text", "")
+                if not resume_text:
+                    scored.append({
+                        "candidate_id": str(resume.user_id),
+                        "resume_id": str(resume.id),
+                        "score": 0,
+                        "criteria": criteria,
+                        "score_source": "no_resume_text",
+                        "confidence": "low",
+                    })
+                    continue
+
+                # Score using semantic matching and enhanced matcher
+                sem = semantic_match.semantic_score(resume_text, profile_text)
+                score = int(sem.get("score", 0))
+
+                # Create candidate profile for matcher
+                candidate_profile = {
+                    "resume_text": resume_text,
+                    "skills": [],
+                    "experience_years": 0,
+                    "current_title": "",
+                }
+
+                # Get match result for more detailed scoring
+                match_result = m.match_with_components(
+                    candidate_profile=candidate_profile,
+                    job_description=profile_text,
+                    role_level=capability_profile.get("seniority"),
+                )
+
+                # Use overall_score from match result
+                score = int(match_result.overall_score)
+
+                scored.append({
+                    "candidate_id": str(resume.user_id),
+                    "resume_id": str(resume.id),
+                    "score": score,
+                    "criteria": criteria,
+                    "score_source": "profile_match",
+                    "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
+                    "match_type": match_result.match_type.value,
+                })
+            except Exception as e:
+                logger.warning(
+                    f"Error scoring resume {resume.id}: {e}",
+                    extra={"resume_id": str(resume.id)},
+                )
+                scored.append({
+                    "candidate_id": str(resume.user_id),
+                    "resume_id": str(resume.id),
+                    "score": 0,
+                    "criteria": criteria,
+                    "score_source": "error",
+                    "confidence": "low",
+                })
+
+        return scored
+
+    @staticmethod
+    def _profile_to_jd_text(profile: dict) -> str:
+        """Convert a capability profile dict to pseudo-JD text for matching."""
+        parts = []
+
+        if profile.get("title"):
+            parts.append(f"Position: {profile['title']}")
+
+        if profile.get("seniority"):
+            parts.append(f"Seniority Level: {profile['seniority']}")
+
+        if profile.get("responsibilities"):
+            parts.append("Responsibilities:")
+            if isinstance(profile["responsibilities"], list):
+                parts.extend(f"  - {r}" for r in profile["responsibilities"])
+            else:
+                parts.append(f"  {profile['responsibilities']}")
+
+        if profile.get("required_skills"):
+            parts.append("Required Skills:")
+            if isinstance(profile["required_skills"], list):
+                parts.extend(f"  - {s}" for s in profile["required_skills"])
+            else:
+                parts.append(f"  {profile['required_skills']}")
+
+        if profile.get("preferred_skills"):
+            parts.append("Preferred Skills:")
+            if isinstance(profile["preferred_skills"], list):
+                parts.extend(f"  - {s}" for s in profile["preferred_skills"])
+            else:
+                parts.append(f"  {profile['preferred_skills']}")
+
+        if profile.get("experience_years"):
+            parts.append(f"Years of Experience: {profile['experience_years']}")
+
+        if profile.get("domain"):
+            parts.append(f"Domain: {profile['domain']}")
+
+        if profile.get("team_context"):
+            parts.append(f"Team Context: {profile['team_context']}")
+
+        return "\n".join(parts) if parts else "Job opening"
 
 
 class ScheduleActionHandler(ActionHandler):

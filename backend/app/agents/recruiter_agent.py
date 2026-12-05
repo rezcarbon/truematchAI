@@ -333,3 +333,92 @@ Focus on helping with the above capabilities and referring to the loaded context
             effectiveness += 0.2
 
         return min(effectiveness, 1.0)
+
+    async def extract_role_brief_from_message(self, message: str) -> dict:
+        """
+        Extract structured role brief from natural language message.
+
+        Returns dict with: title, seniority, domain, team_size, budget_signal, urgency
+        (all optional; only populated if detected in message)
+        """
+        from app.engines.client import is_live
+
+        brief = {
+            "title": None,
+            "seniority": None,
+            "domain": None,
+            "team_size": None,
+            "budget_signal": None,
+            "urgency": None,
+        }
+
+        # Mock implementation: extract keywords from message
+        # In production, this would call Claude via app/engines/client.py
+        message_lower = message.lower()
+
+        # Seniority keywords
+        seniority_map = {
+            "junior": ["junior", "entry-level", "graduate"],
+            "mid": ["mid-level", "mid", "intermediate"],
+            "senior": ["senior", "lead", "principal"],
+            "lead": ["lead", "principal", "director"],
+        }
+        for level, keywords in seniority_map.items():
+            if any(kw in message_lower for kw in keywords):
+                brief["seniority"] = level
+                break
+
+        # Domain keywords
+        domain_map = {
+            "backend": ["backend", "api", "server", "infrastructure"],
+            "frontend": ["frontend", "ui", "react", "vue", "angular"],
+            "data": ["data", "analytics", "ml", "machine learning"],
+            "cloud": ["cloud", "aws", "kubernetes", "devops"],
+        }
+        for domain, keywords in domain_map.items():
+            if any(kw in message_lower for kw in keywords):
+                brief["domain"] = domain
+                break
+
+        # Try to extract role title (first noun phrase, rough heuristic)
+        words = message.split()
+        for i, word in enumerate(words):
+            if any(title_word in word.lower() for title_word in ["engineer", "analyst", "manager", "designer"]):
+                brief["title"] = " ".join(words[max(0, i-1):min(len(words), i+2)])
+                break
+
+        if not brief["title"]:
+            brief["title"] = "Engineer"  # Default
+
+        return {k: v for k, v in brief.items() if v is not None}
+
+    async def interrogate_for_missing(self, profile: dict) -> str:
+        """
+        Generate natural language questions about missing profile elements.
+
+        Args:
+            profile: Capability profile dict
+
+        Returns:
+            Natural language question(s) to ask recruiter
+        """
+        from app.engines.jd_optimization import identify_missing_in_profile
+
+        gaps = identify_missing_in_profile(profile)
+
+        if not gaps:
+            return "Great! Your role profile looks complete. Ready to rank candidates."
+
+        # Format the first gap as a question
+        first_gap = gaps[0]
+
+        # Map gaps to questions
+        gap_to_question = {
+            "team_size": "How large is the team this person will join, or will they be a solo hire?",
+            "work_location": "Is this role on-site, remote, or hybrid?",
+            "domain": "What industry or domain is this role in?",
+            "experience_years": "How many years of experience are you looking for?",
+            "seniority": "What seniority level would be a good fit?",
+        }
+
+        return gap_to_question.get(first_gap, f"Can you clarify the {first_gap}?")

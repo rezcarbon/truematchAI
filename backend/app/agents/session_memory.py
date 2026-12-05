@@ -19,6 +19,11 @@ class SessionMemory:
                 "message_count": 0,
                 "focus_changes": [],
             },
+            # Front door fields (Phase 1)
+            "role_brief": None,  # dict with title, seniority, domain, team_size, etc.
+            "capability_profile": None,  # dict with structured profile data
+            "ranking_results": None,  # dict with cached ranking results + timestamp
+            "intake_state": "intake",  # intake, interrogation, ranking, complete
         }
 
     def update_focus(self, focus: str):
@@ -59,6 +64,41 @@ class SessionMemory:
     def increment_message_count(self):
         """Track number of messages in this session."""
         self.context["metadata"]["message_count"] += 1
+
+    def update_role_brief(self, brief: dict):
+        """Store role brief from intake stage."""
+        self.context["role_brief"] = brief
+
+    def get_role_brief(self) -> dict | None:
+        """Retrieve stored role brief."""
+        return self.context.get("role_brief")
+
+    def update_capability_profile(self, profile: dict):
+        """Store finalized capability profile."""
+        self.context["capability_profile"] = profile
+
+    def get_capability_profile(self) -> dict | None:
+        """Retrieve capability profile."""
+        return self.context.get("capability_profile")
+
+    def update_ranking_cache(self, results: list):
+        """Cache ranking results with timestamp."""
+        self.context["ranking_results"] = {
+            "results": results,
+            "cached_at": utcnow().isoformat(),
+        }
+
+    def get_ranking_cache(self) -> dict | None:
+        """Retrieve cached ranking results."""
+        return self.context.get("ranking_results")
+
+    def set_intake_state(self, state: str):
+        """Update front door intake stage."""
+        self.context["intake_state"] = state
+
+    def get_intake_state(self) -> str:
+        """Get current intake stage."""
+        return self.context.get("intake_state", "intake")
 
     def get_context(self) -> dict:
         """Get current session context."""
