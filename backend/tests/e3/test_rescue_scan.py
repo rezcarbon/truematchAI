@@ -88,7 +88,7 @@ class TestRescueScanResults:
         # Probe 1: Rank Chris under Senior SWE profile to verify he's below shortlist cut
         from app.services.action_handlers import RankActionHandler
         chris_user_id = str(golden_panel["Chris Anderson"]["user_id"])
-        rankings = await RankActionHandler._rank_by_profile(
+        rankings, pool_mode = await RankActionHandler._rank_by_profile(
             db=db_session,
             user_id=None,
             capability_profile=senior_swe_profile,

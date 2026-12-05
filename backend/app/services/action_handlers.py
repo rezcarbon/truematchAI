@@ -24,11 +24,14 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.clock import utcnow
 from app.models.application import Application
 from app.models.assessment import Assessment
+from app.models.candidate_pool_member import CandidatePoolMember
 from app.models.decision import Decision, DecisionOutcome
 from app.models.interview import Interview
+from app.models.learning_metrics import CognitiveState
 from app.models.position import Position
 from app.models.resume import Resume
 from app.models.user import User
+from app.models.winner_family_assessment import WinnerFamilyAssessment
 
 logger = logging.getLogger(__name__)
 
@@ -556,9 +559,10 @@ class RankActionHandler(ActionHandler):
             from app.engines.matching import matcher
 
             # Determine ranking mode: position-based or profile-based
+            pool_mode = "global_fallback"
             if params.capability_profile:
                 # Profile-based ranking mode
-                scored = await RankActionHandler._rank_by_profile(
+                scored, pool_mode = await RankActionHandler._rank_by_profile(
                     db=db,
                     user_id=user.id,
                     capability_profile=params.capability_profile,
@@ -588,6 +592,7 @@ class RankActionHandler(ActionHandler):
                 "position_id": params.position_id,
                 "total_candidates": len(params.candidate_ids or []),
                 "scored_candidates": len(rankings),
+                "pool_mode": pool_mode,
                 "rankings": rankings[:10],
                 "ranked_at": utcnow().isoformat(),
             }
@@ -704,7 +709,7 @@ class RankActionHandler(ActionHandler):
         capability_profile: dict,
         candidate_ids: Optional[list[str]],
         criteria: str,
-    ) -> list[dict]:
+    ) -> tuple[list[dict], str]:
         """
         Rank candidates against a capability profile using semantic matching.
         E-2: Adds criterion_evaluations per candidate and disqualifier checking.
@@ -714,6 +719,9 @@ class RankActionHandler(ActionHandler):
 
         # Convert profile to pseudo-JD text for matching
         profile_text = RankActionHandler._profile_to_jd_text(capability_profile)
+
+        # Initialize pool_mode (may be updated below)
+        pool_mode = "global_fallback"
 
         # Determine candidate list: use provided IDs or fetch tenant pool
         if candidate_ids:
@@ -736,15 +744,50 @@ class RankActionHandler(ActionHandler):
                     pass
         else:
             # Fetch tenant's candidate pool (cap 100)
-            # Assumes user has a company_id; get all resumes from that company's users
-            # For now, simplified: get most recent 100 resumes in DB
-            resumes_to_score = (
-                await db.scalars(
-                    select(Resume)
-                    .order_by(Resume.created_at.desc())
-                    .limit(100)
-                )
-            ).all()
+            recruiter_user = await db.get(User, user_id)
+
+            if recruiter_user and recruiter_user.company_id:
+                # Check if company has pool members
+                pool_members_count = (
+                    await db.scalars(
+                        select(CandidatePoolMember).where(
+                            CandidatePoolMember.company_id == recruiter_user.company_id
+                        )
+                    )
+                ).first()
+
+                if pool_members_count is not None:
+                    # Fetch resumes for pool members (scoped to this company)
+                    resumes_to_score = (
+                        await db.scalars(
+                            select(Resume)
+                            .join(User, Resume.user_id == User.id)
+                            .join(CandidatePoolMember,
+                                  (CandidatePoolMember.candidate_user_id == User.id) &
+                                  (CandidatePoolMember.company_id == recruiter_user.company_id))
+                            .order_by(Resume.created_at.desc())
+                            .limit(100)
+                        )
+                    ).all()
+                    pool_mode = "company_pool"
+                else:
+                    # No pool members; fall back to global fetch
+                    resumes_to_score = (
+                        await db.scalars(
+                            select(Resume)
+                            .order_by(Resume.created_at.desc())
+                            .limit(100)
+                        )
+                    ).all()
+            else:
+                # No company_id; fall back to global fetch
+                resumes_to_score = (
+                    await db.scalars(
+                        select(Resume)
+                        .order_by(Resume.created_at.desc())
+                        .limit(100)
+                    )
+                ).all()
 
         scored = []
         m = matcher.EnhancedMatcher()
@@ -811,6 +854,19 @@ class RankActionHandler(ActionHandler):
                 try:
                     from app.engines.winner_extraction import extract_claims, compute_winner_signals
 
+                    # STEP 4: Load decision weights from CognitiveState (or use defaults)
+                    decision_weights = None
+                    try:
+                        stmt = select(CognitiveState).where(CognitiveState.agent_type == "system")
+                        result = await db.execute(stmt)
+                        cognitive_state = result.scalar_one_or_none()
+                        if cognitive_state and cognitive_state.decision_weights:
+                            decision_weights = cognitive_state.decision_weights
+                    except Exception as weight_load_err:
+                        logger.warning(
+                            f"Failed to load decision weights from CognitiveState: {weight_load_err}. Using defaults."
+                        )
+
                     claims = extract_claims(resume_text)
                     winner_signals = compute_winner_signals(
                         candidate_profile={
@@ -821,6 +877,7 @@ class RankActionHandler(ActionHandler):
                         resume_text=resume_text,
                         claims=claims,
                         capability_profile=capability_profile,
+                        decision_weights=decision_weights,
                     )
 
                     # Blend semantic score with E-3 winner signals (30/70 weight favoring E-3)
@@ -828,6 +885,31 @@ class RankActionHandler(ActionHandler):
                     score = int((score * 0.3) + (winner_score * 0.7))  # 30/70 blend
 
                     risk_flags = winner_signals.get("risk_flags", [])
+
+                    # STEP 1: Record winner family assessments for outcome calibration
+                    try:
+                        signal_family_scores = winner_signals.get("signal_family_scores", {})
+                        assessment_record = WinnerFamilyAssessment(
+                            candidate_id=resume.user_id,
+                            resume_id=resume.id,
+                            delivered_outcomes_score=signal_family_scores.get("delivered_outcomes"),
+                            trajectory_score=signal_family_scores.get("trajectory"),
+                            ownership_under_adversity_score=signal_family_scores.get("ownership_under_adversity"),
+                            learning_velocity_score=signal_family_scores.get("learning_velocity"),
+                            consistency_score=signal_family_scores.get("consistency"),
+                            overall_score=float(score),
+                            risk_flags={"risk_flags": risk_flags} if risk_flags else None,
+                            recorded_at=utcnow(),
+                        )
+                        db.add(assessment_record)
+                        await db.flush()
+                    except Exception as record_err:
+                        logger.warning(
+                            f"Failed to record family assessment for candidate {resume.user_id}: {record_err}",
+                            extra={"candidate_id": str(resume.user_id), "resume_id": str(resume.id)},
+                        )
+                        # Continue anyway - recording failures must never block ranking
+
                 except Exception as e:
                     logger.warning(
                         f"Winner signal extraction failed for {resume.id}: {e}",
@@ -873,7 +955,7 @@ class RankActionHandler(ActionHandler):
                     "criterion_evaluations": [],
                 })
 
-        return scored
+        return scored, pool_mode
 
     @staticmethod
     def _profile_to_jd_text(profile: dict) -> str:
@@ -1050,7 +1132,7 @@ class RankActionHandler(ActionHandler):
         from app.engines.winner_extraction import extract_claims, compute_winner_signals
 
         # Phase 1: Run standard ranking on full pool
-        all_ranked = await RankActionHandler._rank_by_profile(
+        all_ranked, pool_mode = await RankActionHandler._rank_by_profile(
             db=db,
             user_id=user_id,
             capability_profile=capability_profile,

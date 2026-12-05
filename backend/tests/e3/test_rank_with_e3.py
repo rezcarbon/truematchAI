@@ -26,7 +26,7 @@ async def test_golden_panel_top_3_winners(db_session, golden_panel):
         str(golden_panel[name]["user_id"]) for name in golden_panel.keys()
     ]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,  # Not used in ranking
         capability_profile=capability_profile,
@@ -70,7 +70,7 @@ async def test_pedigree_decoy_deprioritized(db_session, golden_panel):
         str(golden_panel[name]["user_id"]) for name in golden_panel.keys()
     ]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,
@@ -119,7 +119,7 @@ async def test_winner_signals_extracted_in_ranking(db_session, golden_panel):
 
     candidate_ids = [str(golden_panel["Rezan Khan"]["user_id"])]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,
@@ -150,7 +150,7 @@ async def test_consistency_flag_on_james_thompson(db_session, golden_panel):
 
     candidate_ids = [str(golden_panel["James Thompson"]["user_id"])]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,
@@ -183,7 +183,7 @@ async def test_chris_anderson_has_strong_signals_despite_gap(db_session, golden_
 
     candidate_ids = [str(golden_panel["Chris Anderson"]["user_id"])]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,
@@ -219,7 +219,7 @@ async def test_winner_signals_scores_are_normalized(db_session, golden_panel):
         str(golden_panel[name]["user_id"]) for name in ["Rezan Khan", "Sofia Mendez", "Marcus Chen"]
     ]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,
@@ -258,7 +258,7 @@ async def test_golden_panel_complete_ranking_order(db_session, golden_panel):
         str(golden_panel[name]["user_id"]) for name in golden_panel.keys()
     ]
 
-    rankings = await RankActionHandler._rank_by_profile(
+    rankings, pool_mode = await RankActionHandler._rank_by_profile(
         db=db_session,
         user_id=None,
         capability_profile=capability_profile,

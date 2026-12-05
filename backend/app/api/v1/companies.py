@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from app.core.exceptions import ConflictError, NotFoundError
 from app.deps import CurrentUser, DBSession
 from app.models.company import Company
+from app.models.candidate_pool_member import CandidatePoolMember
 from app.models.resume import Resume
 from app.models.user import User, UserRole
 from app.schemas.companies import (
@@ -214,6 +215,16 @@ async def seed_candidates(
             supplementary=supplementary,
         )
         db.add(resume)
+        await db.flush()
+
+        pool_member = CandidatePoolMember(
+            company_id=user.company_id,
+            candidate_user_id=candidate_user.id,
+            resume_id=resume.id,
+            added_by=user.id,
+            source="dogfood_seed",
+        )
+        db.add(pool_member)
         await db.flush()
 
         created.append(
