@@ -37,18 +37,30 @@ class FrontDoorOrchestrator:
             # Fallback: minimal extraction
             extracted = {"title": message[:50].strip() if len(message) > 0 else "Professional"}
 
-        # Merge extracted data into existing role_brief (accumulate across turns)
+        # Tolerate partial extraction: merge extracted fields into existing role_brief state.
+        # Fields once set are never lost; only None/missing values trigger clarification.
         if self.role_brief:
-            # Update with new data, keeping existing values if not newly extracted
+            # Merge new extracted fields into existing brief, keeping existing values if not newly extracted
             brief_dict = self.role_brief.model_dump(exclude_unset=True)
             brief_dict.update({k: v for k, v in extracted.items() if v is not None})
-            self.role_brief = RoleBrief(**brief_dict)
+            # Only construct RoleBrief if we have a title (required field)
+            if brief_dict.get("title"):
+                self.role_brief = RoleBrief(**brief_dict)
+            # else: keep existing role_brief unchanged, will ask for clarification below
         else:
-            # First turn: create new role brief
-            self.role_brief = RoleBrief(**extracted)
+            # First turn: only construct role brief if extraction has title
+            if extracted.get("title"):
+                self.role_brief = RoleBrief(**{k: v for k, v in extracted.items() if v is not None})
+            else:
+                # No title extracted and no existing brief: stay in intake, ask for role
+                self.role_brief = None
 
         # Check what's missing
-        gaps = self._get_stage_1_gaps(self.role_brief)
+        # If role_brief is None (no title collected yet), that's the first gap
+        if self.role_brief:
+            gaps = self._get_stage_1_gaps(self.role_brief)
+        else:
+            gaps = ["title"]
 
         if gaps:
             # Emit clarify action for first missing field
@@ -152,6 +164,7 @@ class FrontDoorOrchestrator:
     def _get_clarify_options(self, field: str) -> List[str]:
         """Return suggested options for a clarifying question."""
         options_map = {
+            "title": [],  # Title is free-text, no predefined options
             "seniority": ["junior", "mid", "senior", "lead"],
             "domain": ["backend", "frontend", "data", "infrastructure", "product"],
             "team_size": ["solo", "1-3", "3-5", "5-10", "10+"],
@@ -257,23 +270,31 @@ class FrontDoorOrchestrator:
         """Return current progress snapshot."""
         gaps = []
         percent = 0
-        
+
         if self.current_stage == "intake":
-            gaps = self._get_stage_1_gaps(self.role_brief or RoleBrief(title=""))
-            percent = max(0, 100 - len(gaps) * 25)
+            if self.role_brief:
+                gaps = self._get_stage_1_gaps(self.role_brief)
+            else:
+                gaps = ["title"]  # Title is the first required field
+            # Cap stage 1 at 85% so stage 2 progression can exceed it
+            percent = min(85, max(0, 100 - len(gaps) * 25))
         elif self.current_stage == "interrogation":
             if self.capability_profile:
                 gaps = identify_missing_in_profile(self.capability_profile.model_dump())
-            percent = max(25, 100 - len(gaps) * 15)
+                # Stage 2 with profile: scale from 50% (many gaps) to 100% (no gaps)
+                percent = max(50, 100 - len(gaps) * 15)
+            else:
+                # Stage 2 but no profile yet (just moved from stage 1): cap at 85% to allow progress
+                percent = 85
         elif self.current_stage == "ranking":
             percent = 95
         elif self.current_stage == "complete":
             percent = 100
-        
+
         next_question = None
         if gaps:
             next_question = f"Could you clarify the {gaps[0]}?"
-        
+
         return IntakeProgress(
             stage=self.current_stage,
             percent_complete=min(100, percent),

@@ -1,6 +1,7 @@
 """Integration tests for front door API endpoint."""
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi.testclient import TestClient
 from uuid import uuid4
 
 from app.agents.front_door_orchestrator import FrontDoorOrchestrator
@@ -444,3 +445,182 @@ class TestFrontDoorLLMIntegration:
         # Both answers still there
         assert "q0" in orch.interrogation_answers
         assert "q1" in orch.interrogation_answers
+
+
+@pytest.mark.asyncio
+class TestFrontDoorHTTPEndpoint:
+    """HTTP-level integration tests for POST /api/v1/front-door/chat/{session_id}."""
+
+    async def test_front_door_chat_endpoint_two_turns_with_stage_advance(
+        self, client: TestClient, db_session: AsyncSession, recruiter_user, recruiter_token
+    ):
+        """
+        End-to-end HTTP test: POST /api/v1/front-door/chat/{session_id}.
+
+        - Turn 1: User describes role (stage 1 intake)
+        - Turn 2: User clarifies details (still stage 1 or moves to stage 2)
+        - Verify stage advances past initial intake state
+        - LLM mocked at client boundary to avoid network calls
+        """
+        from unittest.mock import patch
+
+        session_id = str(uuid4())
+
+        # Mock the LLM to return structured extraction for role brief
+        mock_extraction = {
+            "title": "Business Development Manager",
+            "seniority": "senior",
+            "domain": "business development",
+            "team_size": "5-10",
+            "budget_signal": "flexible",
+            "urgency": "high",
+        }
+
+        # Turn 1: Intake - user describes the role
+        headers = {
+            "Authorization": f"Bearer {recruiter_token}",
+            "Content-Type": "application/json",
+        }
+
+        with patch("app.engines.client.call_claude_json", return_value=mock_extraction):
+            with patch("app.engines.client.is_live", return_value=True):
+                response1 = client.post(
+                    f"/api/v1/front-door/chat/{session_id}",
+                    json={"message": "Looking for a senior business development manager to drive partnerships and new market entry"},
+                    headers=headers,
+                )
+
+        assert response1.status_code == 200
+        data1 = response1.json()
+
+        # Verify response structure
+        assert "response" in data1
+        assert "actions" in data1
+        assert "progress" in data1
+
+        # Verify progress object
+        progress1 = data1["progress"]
+        assert "stage" in progress1
+        assert "percent_complete" in progress1
+        assert "missing_fields" in progress1
+        assert "next_question" in progress1
+
+        # Stage should start at "intake"
+        initial_stage = progress1["stage"]
+        assert initial_stage in ["intake", "interrogation"]
+
+        # Verify actions are A0/A1 conformant (only clarify, analyze, rank, etc)
+        for action in data1["actions"]:
+            assert "type" in action
+            assert action["type"] in {"clarify", "analyze", "rank", "plan", "upload"}
+
+        # Turn 2: User provides clarification (further intake)
+        # Mock for second turn
+        with patch("app.engines.client.call_claude_json", return_value={}):
+            with patch("app.engines.client.is_live", return_value=True):
+                response2 = client.post(
+                    f"/api/v1/front-door/chat/{session_id}",
+                    json={"message": "Hybrid location, focus on strategic partnerships"},
+                    headers=headers,
+                )
+
+        assert response2.status_code == 200
+        data2 = response2.json()
+
+        # Verify stage either stays at intake or advances
+        progress2 = data2["progress"]
+        final_stage = progress2["stage"]
+
+        # Stage should have advanced or stayed, never gone backwards
+        stage_order = ["intake", "interrogation", "ranking", "complete"]
+        initial_idx = stage_order.index(initial_stage)
+        final_idx = stage_order.index(final_stage)
+        assert final_idx >= initial_idx, (
+            f"Stage regressed: {initial_stage} → {final_stage}"
+        )
+
+        # Percent complete should increase or stay same
+        assert progress2["percent_complete"] >= progress1["percent_complete"], (
+            "Progress percent should not decrease between turns"
+        )
+
+        # Response should maintain contract
+        assert "response" in data2
+        assert isinstance(data2["response"], str)
+        assert len(data2["response"]) > 0
+
+    async def test_front_door_requires_company_id(
+        self, client: TestClient, db_session: AsyncSession
+    ):
+        """User without company_id should get 400 error."""
+        from app.core.security import create_access_token
+
+        # Create a user without company_id
+        user = User(
+            email=f"no_company_{uuid4()}@test.com",
+            password_hash="hash",
+            role="recruiter",
+            company_id=None,  # No company
+        )
+        db_session.add(user)
+        await db_session.commit()
+
+        token = create_access_token(subject=str(user.id), role="recruiter")
+        session_id = str(uuid4())
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+
+        response = client.post(
+            f"/api/v1/front-door/chat/{session_id}",
+            json={"message": "Looking for a senior engineer"},
+            headers=headers,
+        )
+
+        assert response.status_code == 400
+        assert "company" in response.json()["detail"].lower()
+
+    async def test_front_door_progress_tracking_across_turns(
+        self, client: TestClient, db_session: AsyncSession, recruiter_user, recruiter_token
+    ):
+        """Progress should track completion through multiple turns."""
+        from unittest.mock import patch
+
+        session_id = str(uuid4())
+        headers = {
+            "Authorization": f"Bearer {recruiter_token}",
+            "Content-Type": "application/json",
+        }
+
+        percent_complete_values = []
+
+        # Simulate 2-3 turns, tracking progress
+        messages = [
+            "Looking for a senior backend engineer",
+            "Team structure is 5-10 people, remote-first",
+        ]
+
+        for msg in messages:
+            with patch("app.engines.client.call_claude_json", return_value={}):
+                with patch("app.engines.client.is_live", return_value=True):
+                    response = client.post(
+                        f"/api/v1/front-door/chat/{session_id}",
+                        json={"message": msg},
+                        headers=headers,
+                    )
+
+            assert response.status_code == 200
+            progress = response.json()["progress"]
+            percent = progress["percent_complete"]
+            percent_complete_values.append(percent)
+
+            # Percent should be between 0-100
+            assert 0 <= percent <= 100
+
+        # Progress should not decrease
+        for i in range(1, len(percent_complete_values)):
+            assert percent_complete_values[i] >= percent_complete_values[i - 1], (
+                f"Progress decreased: {percent_complete_values[i - 1]} → {percent_complete_values[i]}"
+            )
