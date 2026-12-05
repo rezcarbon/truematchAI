@@ -37,6 +37,7 @@ class ActionTier(enum.Enum):
 # (app/services/action_handlers.py ACTION_HANDLERS).
 _TIER_BY_TYPE: dict[str, ActionTier] = {
     "rank": ActionTier.OBSERVE,      # read-only ranking over existing data
+    "rescue_scan": ActionTier.DRAFT, # produces rescue report (draft artefact), no mutations
     "analyze": ActionTier.OBSERVE,   # compute; writes internal analysis only
     "clarify": ActionTier.OBSERVE,   # informational question to the user
     "plan": ActionTier.DRAFT,        # produces a plan artefact
