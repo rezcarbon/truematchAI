@@ -1,16 +1,25 @@
 """API endpoints for outreach templates and versioning."""
-from typing import Optional
+from typing import Generic, Optional, TypeVar
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.deps import get_current_user, get_db
 from app.models.user import User
 from app.models.outreach_template import OutreachTemplate, OutreachTemplateVersion
-from app.schemas.base import ListResponse
 from app.services.outreach_template_service import OutreachTemplateService
 from pydantic import BaseModel, Field
+
+T = TypeVar("T")
+
+
+class ListResponse(BaseModel, Generic[T]):
+    """Generic list wrapper for collection endpoints."""
+
+    items: list[T]
+    total: Optional[int] = None
+
 
 router = APIRouter(prefix="/outreach/templates", tags=["outreach_templates"])
 

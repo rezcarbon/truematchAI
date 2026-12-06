@@ -23,6 +23,7 @@ from app.api.v1 import (
     career_coach,
     chat,
     chat_actions,
+    outreach_templates,
     chat_streaming,
     companies,
     compliance,
@@ -91,6 +92,7 @@ api_router.include_router(training_data.router)  # Training data upload & chat
 api_router.include_router(chat.router)
 api_router.include_router(chat_streaming.router)  # SSE streaming for real-time progress
 api_router.include_router(chat_actions.router)  # Action confirmation and execution
+api_router.include_router(outreach_templates.router)  # Outreach templates: CRUD, versioning, approval
 api_router.include_router(front_door.router)  # Front-door intake: role brief → ranking
 api_router.include_router(agent_plans.router)  # Durable agent-plan status
 api_router.include_router(agent_configs.router)  # Agent config management (CRUD, approval workflow)
