@@ -458,3 +458,44 @@ def _setup_default_health_mocks():
     # Restore originals after all tests
     for name, original in originals.items():
         setattr(health, name, original)
+
+
+@pytest.fixture
+async def user(db_session, company):
+    """Create a test recruiter user in the test company."""
+    test_user = User(
+        email=f"user_test_{uuid4()}@test.com",
+        password_hash="hash",
+        role="recruiter",
+        company_id=company.id,
+    )
+    db_session.add(test_user)
+    await db_session.commit()
+    return test_user
+
+
+@pytest.fixture
+async def approver(db_session, company):
+    """Create a test admin user to approve actions."""
+    admin = User(
+        email=f"approver_test_{uuid4()}@test.com",
+        password_hash="hash",
+        role="admin",
+        company_id=company.id,
+    )
+    db_session.add(admin)
+    await db_session.commit()
+    return admin
+
+
+@pytest.fixture
+async def other_company(db_session):
+    """Create a test company for cross-tenant isolation tests."""
+    other = Company(
+        name="Other Company",
+        domain="other.example.com",
+        plan="pro",
+    )
+    db_session.add(other)
+    await db_session.commit()
+    return other

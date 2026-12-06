@@ -128,6 +128,12 @@ from app.models.user import User, UserRole
 from app.models.user_memory import UserAgentMemory
 from app.models.winner_family_assessment import WinnerFamilyAssessment
 from app.models.front_door_session import FrontDoorSession
+from app.models.pending_action import PendingAction, PendingActionStatus
+from app.models.outreach_template import (
+    OutreachTemplate,
+    OutreachTemplateVersion,
+    OutreachTemplateStatus,
+)
 
 __all__ = [
     "TransitionAnalysis",
@@ -261,4 +267,9 @@ __all__ = [
     "AssessmentDesign",
     "WinnerFamilyAssessment",
     "FrontDoorSession",
+    "PendingAction",
+    "PendingActionStatus",
+    "OutreachTemplate",
+    "OutreachTemplateVersion",
+    "OutreachTemplateStatus",
 ]
