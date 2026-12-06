@@ -511,6 +511,43 @@ async def edit_and_reapprove_action(
         )
 
 
+@router.get("/pending-actions")
+async def list_company_pending_actions(
+    status_filter: Optional[str] = None,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+) -> list:
+    """List the caller company's pending-action queue (Phase 5 store).
+
+    Distinct from the legacy /pending endpoint, which lists pending actions
+    embedded in chat messages for one chat session.
+    """
+    if not user.company_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User must belong to a company",
+        )
+    actions = await PendingActionService.list_pending_for_tenant(
+        tenant_id=user.company_id,
+        status=status_filter,
+        db=db,
+    )
+    return [
+        {
+            "id": str(a.id),
+            "action_type": a.action_type,
+            "tier": a.tier,
+            "status": a.status.value if hasattr(a.status, "value") else str(a.status),
+            "payload": a.payload,
+            "payload_version": a.payload_version,
+            "created_at": a.created_at.isoformat() if getattr(a, "created_at", None) else None,
+            "approved_by_id": str(a.approved_by_id) if getattr(a, "approved_by_id", None) else None,
+            "approved_at": a.approved_at.isoformat() if getattr(a, "approved_at", None) else None,
+        }
+        for a in actions
+    ]
+
+
 @router.get("/pending")
 async def get_pending_actions_chat(
     session_id: str,
