@@ -231,6 +231,77 @@ class EmailService:
 
         return results
 
+    async def send_raw_email(
+        self,
+        to_address: str,
+        subject: str,
+        html_body: str,
+        from_address: Optional[str] = None,
+        from_name: Optional[str] = None,
+        reply_to: Optional[str] = None,
+    ) -> str:
+        """
+        Send a raw email without template rendering.
+
+        Args:
+            to_address: Recipient email address
+            subject: Email subject
+            html_body: HTML email body
+            from_address: Sender email (defaults to EMAIL_FROM_ADDRESS)
+            from_name: Sender display name (defaults to "TrueMatch")
+            reply_to: Reply-to address (optional)
+
+        Returns:
+            Message ID from provider (or empty string if not available)
+
+        Raises:
+            EmailServiceError: If email fails to send
+
+        Examples:
+            >>> service = EmailService()
+            >>> msg_id = await service.send_raw_email(
+            ...     to_address="recipient@example.com",
+            ...     subject="Hello",
+            ...     html_body="<p>Welcome!</p>",
+            ...     from_address="sender@example.com",
+            ...     from_name="My Company"
+            ... )
+        """
+        try:
+            # Validate email address
+            if not self._is_valid_email(to_address):
+                raise EmailServiceError(f"Invalid email address: {to_address}")
+
+            # Use defaults if not provided
+            from_address = from_address or self.settings.EMAIL_FROM_ADDRESS
+            from_name = from_name or "TrueMatch"
+
+            # Send via configured provider
+            if self.provider == "sendgrid":
+                return await self._send_raw_via_sendgrid(
+                    to_address, subject, html_body, from_address, from_name, reply_to
+                )
+            elif self.provider == "ses":
+                return await self._send_raw_via_ses(
+                    to_address, subject, html_body, from_address, from_name, reply_to
+                )
+            elif self.provider == "smtp":
+                return await self._send_raw_via_smtp(
+                    to_address, subject, html_body, from_address, from_name, reply_to
+                )
+            else:
+                raise EmailServiceError(f"Unknown email provider: {self.provider}")
+
+        except EmailServiceError:
+            raise
+        except Exception as e:
+            logger.error(
+                f"Failed to send raw email to {to_address}",
+                extra={"error": str(e), "error_type": type(e).__name__},
+                exc_info=True
+            )
+            raise EmailServiceError(f"Failed to send email: {e}")
+
     def _render_template(
         self,
         template_name: EmailTemplate,
@@ -300,6 +371,144 @@ class EmailService:
             template_name,
             "Notification from TrueMatch"
         )
+
+    async def _send_raw_via_sendgrid(
+        self,
+        to_address: str,
+        subject: str,
+        html_body: str,
+        from_address: str,
+        from_name: str,
+        reply_to: Optional[str],
+    ) -> str:
+        """Send raw email via SendGrid API."""
+        try:
+            from sendgrid import SendGridAPIClient
+            from sendgrid.helpers.mail import Content, Email, Mail, ReplyTo, To
+
+            message = Mail(
+                from_email=Email(email=from_address, name=from_name),
+                to_emails=To(email=to_address),
+                subject=subject,
+                html_content=Content("text/html", html_body)
+            )
+
+            if reply_to:
+                message.reply_to = ReplyTo(email=reply_to)
+
+            sg = SendGridAPIClient(self.settings.SENDGRID_API_KEY)
+
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(
+                None,
+                lambda: sg.send(message)
+            )
+
+            if response.status_code not in (200, 202):
+                raise EmailServiceError(
+                    f"SendGrid error: status {response.status_code}"
+                )
+
+            logger.info(
+                "Raw email sent via SendGrid",
+                extra={"to": to_address, "status_code": response.status_code}
+            )
+            return ""
+
+        except EmailServiceError:
+            raise
+        except ImportError:
+            raise EmailServiceError("SendGrid library not installed")
+        except Exception as e:
+            raise EmailServiceError(f"SendGrid error: {e}")
+
+    async def _send_raw_via_ses(
+        self,
+        to_address: str,
+        subject: str,
+        html_body: str,
+        from_address: str,
+        from_name: str,
+        reply_to: Optional[str],
+    ) -> str:
+        """Send raw email via AWS SES."""
+        try:
+            import boto3
+
+            client = boto3.client('ses', region_name=self.settings.AWS_REGION)
+
+            source = f"{from_name} <{from_address}>" if from_name else from_address
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(
+                None,
+                lambda: client.send_email(
+                    Source=source,
+                    Destination={'ToAddresses': [to_address]},
+                    Message={
+                        'Subject': {'Data': subject},
+                        'Body': {'Html': {'Data': html_body}}
+                    },
+                    ReplyToAddresses=[reply_to] if reply_to else []
+                )
+            )
+
+            message_id = response.get('MessageId', '')
+            logger.info(
+                "Raw email sent via AWS SES",
+                extra={"to": to_address, "message_id": message_id}
+            )
+            return message_id
+
+        except ImportError:
+            raise EmailServiceError("boto3 library not installed")
+        except Exception as e:
+            raise EmailServiceError(f"AWS SES error: {e}")
+
+    async def _send_raw_via_smtp(
+        self,
+        to_address: str,
+        subject: str,
+        html_body: str,
+        from_address: str,
+        from_name: str,
+        reply_to: Optional[str],
+    ) -> str:
+        """Send raw email via SMTP."""
+        try:
+            import aiosmtplib
+
+            message = MIMEMultipart("alternative")
+            message["Subject"] = subject
+            message["From"] = f"{from_name} <{from_address}>" if from_name else from_address
+            message["To"] = to_address
+            if reply_to:
+                message["Reply-To"] = reply_to
+
+            html_part = MIMEText(html_body, "html", "utf-8")
+            message.attach(html_part)
+
+            async with aiosmtplib.SMTP(
+                hostname=self.settings.SMTP_SERVER,
+                port=self.settings.SMTP_PORT,
+                use_tls=self.settings.SMTP_USE_TLS
+            ) as smtp:
+                if self.settings.SMTP_USERNAME and self.settings.SMTP_PASSWORD:
+                    await smtp.login(
+                        self.settings.SMTP_USERNAME,
+                        self.settings.SMTP_PASSWORD
+                    )
+                await smtp.send_message(message)
+
+            logger.info(
+                "Raw email sent via SMTP",
+                extra={"to": to_address, "server": self.settings.SMTP_SERVER}
+            )
+            return ""
+
+        except ImportError:
+            raise EmailServiceError("aiosmtplib library not installed")
+        except Exception as e:
+            raise EmailServiceError(f"SMTP error: {e}")
 
     async def _send_via_sendgrid(
         self,
