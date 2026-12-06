@@ -134,7 +134,7 @@ async def create_access_request(
             created_at=dsar.created_at,
             message="Data access request received. You will be notified when your data export is ready.",
         )
-        return response.dict()
+        return response.model_dump()
 
     except Exception as e:
         logger.error(
@@ -192,7 +192,7 @@ async def create_deletion_request(
             created_at=dsar.created_at,
             message="Deletion request received. Your account will be permanently deleted after the grace period.",
         )
-        return response.dict()
+        return response.model_dump()
 
     except Exception as e:
         logger.error(
@@ -252,7 +252,7 @@ async def list_dsar_requests(
                 created_at=req.created_at,
                 completed_at=req.completed_at,
                 data_export_url=req.data_export_url,
-            ).dict()
+            ).model_dump()
             for req in requests
         ]
 
@@ -346,7 +346,7 @@ async def get_dsar_request(
             },
         )
 
-        return detail.dict()
+        return detail.model_dump()
 
     except HTTPException:
         raise

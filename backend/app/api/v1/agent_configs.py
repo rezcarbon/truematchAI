@@ -12,13 +12,13 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import get_db, get_current_user
-from app.models import User, AgentConfigStatus, AgentConfigAuditAction
-from app.services.agent_config_service import AgentConfigService
+from app.deps import get_current_user, get_db
+from app.models import User
 from app.services.agent_config_governance import AgentConfigGovernance
+from app.services.agent_config_service import AgentConfigService
 
 router = APIRouter(prefix="/agent-configs", tags=["agent_configs"])
 
@@ -71,8 +71,7 @@ class AgentConfigResponse(BaseModel):
     created_at: str
     approved_at: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AgentConfigVersionResponse(BaseModel):
@@ -91,8 +90,7 @@ class AgentConfigVersionResponse(BaseModel):
     approved_at: Optional[str]
     activated_at: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AgentConfigAuditResponse(BaseModel):
@@ -106,8 +104,7 @@ class AgentConfigAuditResponse(BaseModel):
     changes: dict
     created_at: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ValidationCheckItem(BaseModel):

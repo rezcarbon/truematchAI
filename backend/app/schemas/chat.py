@@ -1,8 +1,9 @@
 """Chat schemas."""
-from typing import Optional, List
 from datetime import datetime
+from typing import List, Optional
 from uuid import UUID
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MessageBase(BaseModel):
@@ -16,14 +17,13 @@ class MessageCreate(MessageBase):
 
 
 class MessageResponse(MessageBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     conversation_id: UUID
     user_id: UUID
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class ConversationBase(BaseModel):
@@ -35,6 +35,8 @@ class ConversationCreate(ConversationBase):
 
 
 class ConversationResponse(ConversationBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     user_id: UUID
     status: str
@@ -42,9 +44,6 @@ class ConversationResponse(ConversationBase):
     created_at: datetime
     updated_at: datetime
     archived_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
 
 
 class ConversationDetailResponse(ConversationResponse):

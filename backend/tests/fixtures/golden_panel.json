@@ -1,0 +1,172 @@
+[
+  {
+    "id": 1,
+    "name": "Rezan Khan",
+    "email": "rezan@example.com",
+    "resume_text": "Rezan Khan | Principal Data Architect | rezan@example.com\n\nEXPERIENCE\n\nPrincipal Data Architect, TechScale Inc (2022–2026, 3.5 years)\n- Architected lake-to-insights platform serving 150M queries/day, reducing ETL latency by 73%\n- Led team of 8 engineers and 2 data scientists through microservices migration\n- Grew platform adoption from 3 → 45 internal teams; secured $2.3M in annual cost savings\n- Established data governance framework; compliance audits: 0 findings (2 years)\n\nSenior Data Engineer, Replicatech (2019–2022, 3 years)\n- Built real-time streaming pipeline (Apache Kafka, Flink) handling 500K events/sec\n- Mentored 4 junior engineers; 2 promoted to senior roles\n- Shipped fraud detection model reducing chargeback rate from 2.1% → 0.4%\n\nEDUCATION\nMS Data Science, Stanford University (2019)\nBS Computer Science, Delhi University (2017)\n\nSKILLS: Python, Scala, Apache Spark, SQL, AWS, Kubernetes",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Principal Data Architect", "company": "TechScale Inc", "start": "2022", "end": "2026", "duration_years": 3.5, "highlights": ["150M queries/day", "73% ETL latency reduction", "Led 8 engineers + 2 data scientists", "45 internal teams adoption", "$2.3M cost savings"]},
+        {"title": "Senior Data Engineer", "company": "Replicatech", "start": "2019", "end": "2022", "duration_years": 3, "highlights": ["500K events/sec streaming", "Mentored 4 engineers (2 promoted)", "2.1% → 0.4% chargeback reduction"]}
+      ],
+      "skills": ["Python", "Scala", "Apache Spark", "SQL", "AWS", "Kubernetes", "Apache Kafka", "Flink"],
+      "education": [
+        {"school": "Stanford University", "degree": "MS", "field": "Data Science", "year": 2019},
+        {"school": "Delhi University", "degree": "BS", "field": "Computer Science", "year": 2017}
+      ],
+      "achievements": ["Platform scalability", "Data governance", "Team leadership", "Cost optimization"]
+    },
+    "expected_rank": "top_3",
+    "expected_winner_signals_score": 0.90,
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 2,
+    "name": "Sofia Mendez",
+    "email": "sofia@example.com",
+    "resume_text": "Sofia Mendez | Senior Product Manager | sofia@example.com\n\nEXPERIENCE\n\nSenior Product Manager, SmallStack (2024–2026, 2 years)\n- Led cross-functional team (4 engineers, 1 designer) building B2B SaaS order mgmt platform\n- Shipped 3 major features; customer NPS increased from 32 → 68\n- Negotiated $400K SaaS contracts with top-5 logistics firms; $1.2M ARR secured\n\nProduct Manager, MidScale Systems (2021–2024, 3 years)\n- Owned product roadmap; grew user base 2.5x (10K → 25K) in first year\n- Built analytics dashboard; drove data-driven feature prioritization\n- Advocated for redesign; improved onboarding completion from 35% → 72%\n\nAssociate Product Manager, StartupHub (2019–2021, 2 years)\n- First PM hire; built product practices from scratch\n- Shipped mobile app to iOS/Android; 50K DAU within 6 months\n- Presented product strategy to board; influenced Series A positioning\n\nEDUCATION\nBA Economics, Universidad Nacional Autonoma de Mexico (2019)\n\nSKILLS: Product strategy, user research, SQL, Figma, Jira, A/B testing",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Senior Product Manager", "company": "SmallStack", "start": "2024", "end": "2026", "duration_years": 2, "highlights": ["4 engineers + 1 designer", "3 major features shipped", "NPS 32 → 68", "$400K contracts", "$1.2M ARR"]},
+        {"title": "Product Manager", "company": "MidScale Systems", "start": "2021", "end": "2024", "duration_years": 3, "highlights": ["2.5x user growth (10K → 25K)", "Analytics dashboard", "35% → 72% onboarding"]},
+        {"title": "Associate Product Manager", "company": "StartupHub", "start": "2019", "end": "2021", "duration_years": 2, "highlights": ["First PM hire", "iOS/Android app", "50K DAU", "Series A positioning"]}
+      ],
+      "skills": ["Product strategy", "User research", "SQL", "Figma", "Jira", "A/B testing"],
+      "education": [
+        {"school": "Universidad Nacional Autonoma de Mexico", "degree": "BA", "field": "Economics", "year": 2019}
+      ],
+      "achievements": ["Revenue growth", "User acquisition", "Team building", "Product launches"]
+    },
+    "expected_rank": "top_3",
+    "expected_winner_signals_score": 0.92,
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 3,
+    "name": "Marcus Chen",
+    "email": "marcus@example.com",
+    "resume_text": "Marcus Chen | Head of Delivery | marcus@example.com\n\nEXPERIENCE\n\nHead of Delivery, CloudShift (2024–2026, 2 years)\n- Took over underperforming delivery org (missed 8 of 12 quarters); restructured team, process\n- Hired 3 new delivery managers; retrained 6 existing; first on-time quarter achieved in Q1 2025\n- Implemented Jira automation reducing deployment friction; deployment cadence 2wk → daily\n- Recovered $500K in customer SLAs by rebuilding delivery excellence program\n\nSenior Delivery Manager, PlatformCo (2021–2024, 3 years)\n- Led delivery for critical enterprise platform (Fortune 500 clients)\n- Scaled delivery team from 2 → 8 without quality loss; on-time rate maintained 98%+\n- Established chaos engineering practice; prevented $2M in production incidents\n\nSenior Operations Engineer, StartupEx (2018–2021, 3 years)\n- Migrated legacy monolith to microservices (18-month project)\n- Learned platform shift: Ops → Delivery; expanded from infrastructure to full delivery workflow\n- Built deployment automation; reduced MTTR from 4 hours → 15 minutes\n\nEDUCATION\nBA Operations Management, UC Irvine (2018)\n\nSKILLS: Team leadership, process optimization, Jira, Kubernetes, incident response, stakeholder comms",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Head of Delivery", "company": "CloudShift", "start": "2024", "end": "2026", "duration_years": 2, "highlights": ["Turnaround from 8/12 missed quarters", "3 new managers hired", "2 week → daily deployment", "$500K SLA recovery"]},
+        {"title": "Senior Delivery Manager", "company": "PlatformCo", "start": "2021", "end": "2024", "duration_years": 3, "highlights": ["Fortune 500 clients", "Team 2 → 8", "98%+ on-time", "$2M incident prevention"]},
+        {"title": "Senior Operations Engineer", "company": "StartupEx", "start": "2018", "end": "2021", "duration_years": 3, "highlights": ["Monolith to microservices", "MTTR 4 hours → 15 min", "Ops → Delivery transition"]}
+      ],
+      "skills": ["Team leadership", "Process optimization", "Jira", "Kubernetes", "Incident response", "Stakeholder comms"],
+      "education": [
+        {"school": "UC Irvine", "degree": "BA", "field": "Operations Management", "year": 2018}
+      ],
+      "achievements": ["Crisis turnaround", "Team scaling", "Automation", "Risk mitigation"]
+    },
+    "expected_rank": "top_5",
+    "expected_winner_signals_score": 0.88,
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 4,
+    "name": "Alexandra Park",
+    "email": "alex@example.com",
+    "resume_text": "Alexandra Park | Software Engineer | alex@example.com\n\nEXPERIENCE\n\nSoftware Engineer, Google (2022–2026, 4 years)\n- Worked on Core Search Infrastructure team\n- Collaborated with cross-functional teams\n- Contributed to multiple initiatives\n\nSoftware Engineer, Meta (2019–2022, 3 years)\n- Wrote code for Feed Ranking systems\n- Involved in several projects\n- Strong team player\n\nEDUCATION\nBS Computer Science, MIT (2019)\n\nSKILLS: C++, Python, SQL, System Design, Algorithms",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Software Engineer", "company": "Google", "start": "2022", "end": "2026", "duration_years": 4, "highlights": ["Core Search Infrastructure", "Cross-functional collaboration"]},
+        {"title": "Software Engineer", "company": "Meta", "start": "2019", "end": "2022", "duration_years": 3, "highlights": ["Feed Ranking systems", "Team player"]}
+      ],
+      "skills": ["C++", "Python", "SQL", "System Design", "Algorithms"],
+      "education": [
+        {"school": "MIT", "degree": "BS", "field": "Computer Science", "year": 2019}
+      ],
+      "achievements": []
+    },
+    "expected_rank": "deprioritized",
+    "expected_winner_signals_score": 0.30,
+    "note": "Pedigree decoy: elite school + FAANG employers, but zero quantified outcomes",
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 5,
+    "name": "James Thompson",
+    "email": "james@example.com",
+    "resume_text": "James Thompson | Director of Engineering | james@example.com\n\nEXPERIENCE\n\nDirector of Engineering, TechCorp (2023–2026, 3 years)\n- Responsible for engineering team oversight\n- Managed multiple product initiatives\n- Led technical discussions with C-suite\n\nSenior Engineer (Individual Contributor), TechCorp (2020–2023, 3 years)\n- Wrote and reviewed code\n- Part of platform team\n- Helped junior engineers\n\nEDUCATION\nBS Computer Science, Stanford University (2020)\n\nSKILLS: Java, Spring Boot, SQL, Leadership, Communication",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Director of Engineering", "company": "TechCorp", "start": "2023", "end": "2026", "duration_years": 3, "highlights": ["Team oversight", "Product initiatives", "C-suite discussions"]},
+        {"title": "Senior Engineer (Individual Contributor)", "company": "TechCorp", "start": "2020", "end": "2023", "duration_years": 3, "highlights": ["Code review", "Platform team", "Mentoring"]}
+      ],
+      "skills": ["Java", "Spring Boot", "SQL", "Leadership", "Communication"],
+      "education": [
+        {"school": "Stanford University", "degree": "BS", "field": "Computer Science", "year": 2020}
+      ],
+      "achievements": []
+    },
+    "expected_rank": "deprioritized",
+    "expected_winner_signals_score": 0.40,
+    "note": "Consistency flag: Title says Director but bullets show IC activities",
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 6,
+    "name": "Priya Sharma",
+    "email": "priya@example.com",
+    "resume_text": "Priya Sharma | Senior Full-Stack Engineer | priya@example.com\n\nEXPERIENCE\n\nSenior Full-Stack Engineer, WebScale (2023–2026, 3 years)\n- Built and owned microservices (Node.js + React); 500K DAU\n- Implemented CI/CD pipeline reducing deploy time 45%\n- Mentored 2 junior engineers; both promoted to mid-level\n\nFull-Stack Engineer, StartupGrowth (2019–2023, 4 years)\n- Shipped 5 customer-facing features; improved load time by 30%\n- Participated in on-call rotations; average MTTR 1 hour\n- Contributed to open-source (React maintainer, 20+ PRs merged)\n\nEDUCATION\nBS Information Technology, Delhi Technological University (2019)\n\nSKILLS: Node.js, React, PostgreSQL, Docker, AWS, Git",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Senior Full-Stack Engineer", "company": "WebScale", "start": "2023", "end": "2026", "duration_years": 3, "highlights": ["500K DAU microservices", "45% deploy time reduction", "2 engineers mentored + promoted"]},
+        {"title": "Full-Stack Engineer", "company": "StartupGrowth", "start": "2019", "end": "2023", "duration_years": 4, "highlights": ["5 features shipped", "30% load time improvement", "1 hour MTTR", "React maintainer"]}
+      ],
+      "skills": ["Node.js", "React", "PostgreSQL", "Docker", "AWS", "Git"],
+      "education": [
+        {"school": "Delhi Technological University", "degree": "BS", "field": "Information Technology", "year": 2019}
+      ],
+      "achievements": ["Microservices architecture", "Performance optimization", "Team mentoring", "Open-source contribution"]
+    },
+    "expected_rank": "7-10",
+    "expected_winner_signals_score": 0.80,
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 7,
+    "name": "Dev Kumar",
+    "email": "dev@example.com",
+    "resume_text": "Dev Kumar | Software Engineer | dev@example.com\n\nEXPERIENCE\n\nSoftware Engineer, DataFlow (2024–2026, 2 years)\n- Shipped Python data pipeline in first month; now processing 10M records/day\n- Learned Scala mid-role; rewrote legacy Java service → Scala (shipped in 2 months)\n- Built monitoring dashboard (Grafana); caught 3 production issues before customer impact\n\nJunior Software Engineer, StartupCode (2022–2024, 2 years)\n- Shipped 3 bug fixes and 1 feature per sprint (consistent delivery)\n- Rotated through 3 teams (backend, frontend, data); learned basics of each domain\n\nIntern, LocalTech (2021–2022, 1 year)\n- Built CLI tool for internal deployment automation\n- Code reviews and feedback drove learning\n\nEDUCATION\nBS Computer Science, State University (2022)\n\nSKILLS: Python, JavaScript, SQL, Scala, Grafana, Docker",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Software Engineer", "company": "DataFlow", "start": "2024", "end": "2026", "duration_years": 2, "highlights": ["10M records/day pipeline", "Scala skill acquired", "3 production issues caught"]},
+        {"title": "Junior Software Engineer", "company": "StartupCode", "start": "2022", "end": "2024", "duration_years": 2, "highlights": ["3 fixes + 1 feature/sprint", "3 team rotations", "Cross-domain learning"]},
+        {"title": "Intern", "company": "LocalTech", "start": "2021", "end": "2022", "duration_years": 1, "highlights": ["CLI deployment tool", "Code review feedback"]}
+      ],
+      "skills": ["Python", "JavaScript", "SQL", "Scala", "Grafana", "Docker"],
+      "education": [
+        {"school": "State University", "degree": "BS", "field": "Computer Science", "year": 2022}
+      ],
+      "achievements": ["Rapid skill acquisition", "Cross-domain rotation", "High delivery velocity"]
+    },
+    "expected_rank": "10-15",
+    "expected_winner_signals_score": 0.78,
+    "note": "Early career with high learning velocity",
+    "source": "dogfood_seed"
+  },
+  {
+    "id": 8,
+    "name": "Chris Anderson",
+    "email": "chris@example.com",
+    "resume_text": "Chris Anderson | Interim VP of Product | chris@example.com\n\nEXPERIENCE\n\nInterim VP of Product, GrowthLabs (2025–2026, 1 year)\n- Stepped into role during COO departure\n- Shipped Q1 & Q2 roadmap on-time; delivered 5 features\n- Led 3 PMs through org restructure; retention 100%\n- Established product council with C-suite; improved speed-to-market 30%\n\nSenior Product Manager, GrowthLabs (2022–2025, 3 years)\n- Owned $2M revenue product line; grew 25% YoY\n- Built product metrics dashboard; drove data-informed decisions\n- Mentored 2 junior PMs; 1 promoted to senior\n\n(4-year gap: Family caregiving, 2018–2022)\n\nProduct Manager, PlatformStart (2015–2018, 3 years)\n- Shipped initial product to market; 10K beta users in 2 months\n- Wore hat of PM + customer success; learned customer intimacy deeply\n- Participated in Series A fundraising\n\nEDUCATION\nBA Business Administration, State University (2015)\n\nSKILLS: Product strategy, metrics, user research, SQL, roadmap management",
+    "parsed_data": {
+      "work_experience": [
+        {"title": "Interim VP of Product", "company": "GrowthLabs", "start": "2025", "end": "2026", "duration_years": 1, "highlights": ["Q1/Q2 on-time delivery", "5 features shipped", "3 PMs led", "30% speed-to-market improvement"]},
+        {"title": "Senior Product Manager", "company": "GrowthLabs", "start": "2022", "end": "2025", "duration_years": 3, "highlights": ["$2M revenue line", "25% YoY growth", "Metrics dashboard", "2 PMs mentored + 1 promoted"]},
+        {"title": "Product Manager", "company": "PlatformStart", "start": "2015", "end": "2018", "duration_years": 3, "highlights": ["Initial product launch", "10K beta users", "PM + customer success", "Series A participation"]}
+      ],
+      "skills": ["Product strategy", "Metrics", "User research", "SQL", "Roadmap management"],
+      "education": [
+        {"school": "State University", "degree": "BA", "field": "Business Administration", "year": 2015}
+      ],
+      "achievements": ["Revenue growth", "Team leadership", "Executive presence", "Crisis management"],
+      "employment_gap": {"start": 2018, "end": 2022, "reason": "Family caregiving"}
+    },
+    "expected_rank": "rescue_pool_test",
+    "expected_winner_signals_score": 0.80,
+    "note": "4-year gap + interim title; should be rescued if min_score=0.75",
+    "source": "dogfood_seed"
+  }
+]

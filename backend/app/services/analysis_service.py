@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.analysis_agent import AnalysisAgent
+from app.core.clock import utcnow
 from app.models.analysis_result import AnalysisResult, AnalysisStatus
 from app.models.assessment import Assessment
 from app.models.assessment_design import AssessmentDesign
@@ -62,7 +63,7 @@ class AnalysisService:
         design = design.scalar_one_or_none()
 
         if not design:
-            raise ValueError(f"Assessment design not found")
+            raise ValueError("Assessment design not found")
 
         # Create analysis result record
         analysis = AnalysisResult(
@@ -164,7 +165,7 @@ class AnalysisService:
             raise ValueError(f"Analysis {analysis_id} already reviewed")
 
         result.recruiter_reviewed = True
-        result.recruiter_review_at = __import__("datetime").datetime.utcnow()
+        result.recruiter_review_at = utcnow()
         result.recruiter_notes = notes
 
         await self.db.commit()

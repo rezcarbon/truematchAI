@@ -19,12 +19,53 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import utcnow
 from app.models.assessment import Assessment, AssessmentStatus
-from app.models.hiring_outcome import HiringOutcome, HiringDecision
-from app.models.learning_metrics import AssessmentMetrics, CognitiveState, CognitiveEvolutionLog
+from app.models.hiring_outcome import HiringDecision, HiringOutcome
+from app.models.learning_metrics import AssessmentMetrics, CognitiveEvolutionLog, CognitiveState
 from app.models.position import Position
-from app.services.metrics_collector import MetricsCollector, HIRE_THRESHOLD
+from app.services.metrics_collector import HIRE_THRESHOLD, MetricsCollector
+
+# STEP 3: Family names for decision weights calibration (canonical names)
+DECISION_FAMILIES = ["delivered_outcomes", "trajectory", "ownership_under_adversity", "learning_velocity", "consistency"]
+MIN_SAMPLES_FOR_ADJUSTMENT = 10
+MAX_WEIGHT_CHANGE = 0.05
+MIN_WEIGHT = 0.05
+MAX_WEIGHT = 0.40
 
 logger = logging.getLogger("truematch.learning_pipeline")
+
+
+def _legacy_to_canonical_weights(legacy_weights: dict) -> dict:
+    """Translate CognitiveState.decision_weights from legacy vocabulary to canonical names.
+
+    CognitiveState persists decision_weights with legacy keys (substance, pedigree, velocity)
+    to maintain backward compatibility. This helper maps them to canonical family names
+    used throughout the new calibration code.
+
+    Legacy → Canonical mapping:
+    - substance → delivered_outcomes
+    - trajectory → trajectory (unchanged)
+    - pedigree → ownership_under_adversity
+    - velocity → learning_velocity
+    - consistency → consistency (unchanged)
+    """
+    return {
+        "delivered_outcomes": legacy_weights.get("substance", 1.0 / len(DECISION_FAMILIES)),
+        "trajectory": legacy_weights.get("trajectory", 1.0 / len(DECISION_FAMILIES)),
+        "ownership_under_adversity": legacy_weights.get("pedigree", 1.0 / len(DECISION_FAMILIES)),
+        "learning_velocity": legacy_weights.get("velocity", 1.0 / len(DECISION_FAMILIES)),
+        "consistency": legacy_weights.get("consistency", 1.0 / len(DECISION_FAMILIES)),
+    }
+
+
+def _canonical_to_legacy_weights(canonical_weights: dict) -> dict:
+    """Translate canonical family names back to legacy vocabulary for CognitiveState storage."""
+    return {
+        "substance": canonical_weights.get("delivered_outcomes", 1.0 / len(DECISION_FAMILIES)),
+        "trajectory": canonical_weights.get("trajectory", 1.0 / len(DECISION_FAMILIES)),
+        "pedigree": canonical_weights.get("ownership_under_adversity", 1.0 / len(DECISION_FAMILIES)),
+        "velocity": canonical_weights.get("learning_velocity", 1.0 / len(DECISION_FAMILIES)),
+        "consistency": canonical_weights.get("consistency", 1.0 / len(DECISION_FAMILIES)),
+    }
 
 
 class LearningPipeline:
@@ -87,6 +128,11 @@ class LearningPipeline:
                 patterns = await self._identify_patterns(target_date)
                 results["patterns"] = patterns
                 results["steps_completed"].append("identify_patterns")
+
+                # Step 3.5: Update decision weights based on family predictiveness
+                logger.info("Step 3.5/4: Updating decision weights from family predictiveness...")
+                await self._update_decision_weights(target_date)
+                results["steps_completed"].append("update_decision_weights")
 
                 # Step 4: Retrain if improvement > 2%
                 potential_improvement = patterns.get("potential_improvement", 0)
@@ -189,7 +235,7 @@ class LearningPipeline:
         patterns["optimal_threshold"] = optimal_threshold
 
         # Estimate potential improvement
-        current_metrics = await self.db.get(AssessmentMetrics, None)
+        await self.db.get(AssessmentMetrics, None)
         # Get latest metrics for target_date
         stmt = select(AssessmentMetrics).where(
             AssessmentMetrics.metric_date == target_date
@@ -356,6 +402,134 @@ class LearningPipeline:
 
         logger.info(f"Calibrated threshold: {optimal_threshold} (from {HIRE_THRESHOLD})")
         return optimal_threshold
+
+    async def _update_decision_weights(self, target_date: date) -> None:
+        """STEP 3: Adjust decision weights based on family predictiveness.
+
+        Process:
+        1. Compute family predictiveness (hired_mean - not_hired_mean per family)
+        2. Adjust weights: family with higher delta → higher weight (up to 0.05 per cycle)
+        3. Clamp weights to [0.05, 0.40]
+        4. Renormalize to sum 1.0
+        5. Skip families with < 10 outcome samples
+        6. Log all adjustments and skips to CognitiveEvolutionLog
+        """
+        try:
+            # Get current cognitive state (create if missing)
+            stmt = select(CognitiveState).where(CognitiveState.agent_type == "system")
+            result = await self.db.execute(stmt)
+            cognitive_state = result.scalar_one_or_none()
+
+            if not cognitive_state:
+                # Initialize with uniform weights (use legacy keys for storage)
+                initial_weights = {
+                    "substance": 1.0 / len(DECISION_FAMILIES),
+                    "trajectory": 1.0 / len(DECISION_FAMILIES),
+                    "pedigree": 1.0 / len(DECISION_FAMILIES),
+                    "velocity": 1.0 / len(DECISION_FAMILIES),
+                    "consistency": 1.0 / len(DECISION_FAMILIES),
+                }
+                cognitive_state = CognitiveState(
+                    agent_type="system",
+                    decision_weights=initial_weights,
+                    gate_thresholds={"capability_hire": HIRE_THRESHOLD},
+                    reasoning_confidence=0.5,
+                )
+                self.db.add(cognitive_state)
+                await self.db.flush()
+
+            # Translate stored legacy weights to canonical names for computation
+            canonical_weights = _legacy_to_canonical_weights(cognitive_state.decision_weights)
+            before_weights = dict(canonical_weights)
+            skipped_families = []
+            adjusted_families = []
+
+            # Compute predictiveness per family
+            predictiveness = await self.metrics_collector.compute_family_predictiveness()
+
+            # Adjust weights based on predictiveness (using canonical names)
+            for family in DECISION_FAMILIES:
+                family_pred = predictiveness.get(family, {})
+                sample_size = family_pred.get("sample_size", 0)
+
+                # Skip families with insufficient samples
+                if sample_size < MIN_SAMPLES_FOR_ADJUSTMENT:
+                    skipped_families.append({
+                        "family": family,
+                        "reason": f"insufficient_samples ({sample_size} < {MIN_SAMPLES_FOR_ADJUSTMENT})",
+                    })
+                    continue
+
+                # Compute weight adjustment based on predictiveness delta
+                delta = family_pred.get("delta", 0)
+                if delta is None:
+                    skipped_families.append({
+                        "family": family,
+                        "reason": "missing_delta",
+                    })
+                    continue
+
+                # Normalize delta to adjustment range: delta > 0 means increase weight
+                # Cap adjustment at MAX_WEIGHT_CHANGE per cycle
+                sign = 1 if delta > 0 else -1
+                adjustment = sign * min(abs(delta) * 0.01, MAX_WEIGHT_CHANGE)  # 1% of delta, capped
+
+                current_weight = canonical_weights.get(family, 1.0 / len(DECISION_FAMILIES))
+                adjusted_weight = current_weight + adjustment
+
+                # Clamp to [MIN_WEIGHT, MAX_WEIGHT]
+                clamped_weight = max(MIN_WEIGHT, min(MAX_WEIGHT, adjusted_weight))
+
+                canonical_weights[family] = clamped_weight
+                adjusted_families.append({
+                    "family": family,
+                    "delta": round(delta, 4),
+                    "adjustment": round(adjustment, 4),
+                    "before": round(current_weight, 4),
+                    "after": round(clamped_weight, 4),
+                })
+
+            # Renormalize weights to sum to 1.0
+            total_weight = sum(canonical_weights.values())
+            if total_weight > 0:
+                normalized_weights = {
+                    f: w / total_weight for f, w in canonical_weights.items()
+                }
+                canonical_weights = normalized_weights
+
+            # Convert back to legacy keys for storage in CognitiveState
+            cognitive_state.decision_weights = _canonical_to_legacy_weights(canonical_weights)
+            cognitive_state.updated_at = utcnow()
+
+            # Log the evolution
+            evolution_log = CognitiveEvolutionLog(
+                agent_type="system",
+                event_type="decision_weights_adjusted",
+                before_state={"weights": before_weights},
+                after_state={"weights": canonical_weights},
+                change_reason="Family predictiveness calibration",
+                expected_improvement=0.0,  # Filled by learning cycle
+                triggered_by_date=target_date,
+                details={
+                    "adjusted": adjusted_families,
+                    "skipped": skipped_families,
+                    "predictiveness": predictiveness,
+                },
+                created_at=utcnow(),
+                updated_at=utcnow(),
+            )
+
+            self.db.add(evolution_log)
+            await self.db.flush()
+
+            logger.info(
+                f"Decision weights updated: {len(adjusted_families)} adjusted, "
+                f"{len(skipped_families)} skipped. New weights: {canonical_weights}"
+            )
+
+        except Exception as exc:
+            logger.error(f"Failed to update decision weights: {exc}", exc_info=True)
+            # Don't raise — weight updates must not block learning
 
     async def _retrain_model(self, target_date: date, patterns: dict) -> None:
         """Step 4: Update learned weights and thresholds."""

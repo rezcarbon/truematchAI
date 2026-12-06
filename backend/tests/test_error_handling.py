@@ -3,10 +3,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-
-client = TestClient(app)
-
 
 # ─ Validation Error Tests ────────────────────────────────────────────────
 
@@ -14,7 +10,7 @@ client = TestClient(app)
 class TestValidationErrors:
     """Test that validation errors return RFC 7807 ProblemDetail format."""
 
-    def test_invalid_email_format(self):
+    async def test_invalid_email_format(self, client: TestClient):
         """Test that invalid email format returns 422 with field-level errors."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -40,7 +36,7 @@ class TestValidationErrors:
         errors = data["errors"]
         assert any(e["field"] == "email" for e in errors)
 
-    def test_password_too_short(self):
+    async def test_password_too_short(self, client: TestClient):
         """Test that password validation enforces minimum length."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -56,7 +52,7 @@ class TestValidationErrors:
         errors = data["errors"]
         assert any(e["field"] == "password" for e in errors)
 
-    def test_missing_required_field(self):
+    async def test_missing_required_field(self, client: TestClient):
         """Test that missing required fields return validation error."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -70,7 +66,7 @@ class TestValidationErrors:
         data = response.json()
         assert data["type"] == "validation_error"
 
-    def test_request_id_included(self):
+    async def test_request_id_included(self, client: TestClient):
         """Test that request_id is included for correlation."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -98,7 +94,7 @@ class TestValidationErrors:
 class TestAuthenticationErrors:
     """Test authentication-related error responses."""
 
-    def test_invalid_login_credentials(self):
+    async def test_invalid_login_credentials(self, client: TestClient):
         """Test that invalid credentials return 401."""
         response = client.post(
             "/api/v1/auth/login",
@@ -115,7 +111,7 @@ class TestAuthenticationErrors:
         assert data["status"] == 401
         assert "detail" in data
 
-    def test_missing_authorization_header(self):
+    async def test_missing_authorization_header(self, client: TestClient):
         """Test that missing auth header returns 401."""
         response = client.get("/api/v1/auth/me")
         assert response.status_code == 401
@@ -124,7 +120,7 @@ class TestAuthenticationErrors:
         assert data["type"] == "authentication_failed"
         assert data["status"] == 401
 
-    def test_invalid_token_format(self):
+    async def test_invalid_token_format(self, client: TestClient):
         """Test that malformed token returns 401."""
         response = client.get(
             "/api/v1/auth/me",
@@ -132,7 +128,7 @@ class TestAuthenticationErrors:
         )
         assert response.status_code == 401
 
-    def test_expired_refresh_token(self):
+    async def test_expired_refresh_token(self, client: TestClient):
         """Test that expired refresh token returns 401."""
         response = client.post(
             "/api/v1/auth/refresh",
@@ -149,7 +145,7 @@ class TestAuthenticationErrors:
 class TestConflictErrors:
     """Test conflict-related error responses (409)."""
 
-    async def test_duplicate_email_registration(self, client):
+    async def test_duplicate_email_registration(self, client: TestClient):
         """Test that registering with existing email returns 409."""
         # First signup
         client.post(
@@ -185,7 +181,7 @@ class TestConflictErrors:
 class TestAuthorizationErrors:
     """Test authorization-related error responses (403)."""
 
-    async def test_recruiter_only_endpoint(self, client):
+    async def test_recruiter_only_endpoint(self, client: TestClient):
         """Test that candidate cannot access recruiter endpoints."""
         # Register as candidate
         signup_response = client.post(
@@ -220,7 +216,7 @@ class TestAuthorizationErrors:
 class TestNotFoundErrors:
     """Test not found error responses (404)."""
 
-    async def test_nonexistent_assessment(self, client):
+    async def test_nonexistent_assessment(self, client: TestClient):
         """Test that accessing nonexistent assessment returns 404."""
         # Register user to get token
         signup_response = client.post(
@@ -254,7 +250,7 @@ class TestRateLimiting:
     """Test that rate limiting returns 429 with Retry-After header."""
 
     @pytest.mark.slow
-    def test_rate_limit_exceeded(self):
+    async def test_rate_limit_exceeded(self, client: TestClient):
         """Test that exceeding rate limit returns 429."""
         # Note: This test may be slow if rate limit is high
         # Get current rate limit from settings
@@ -279,7 +275,7 @@ class TestRateLimiting:
 class TestInternalServerErrors:
     """Test that unhandled errors return generic 500 response."""
 
-    def test_unhandled_exception_response_format(self):
+    async def test_unhandled_exception_response_format(self, client: TestClient):
         """Test that unhandled exceptions return RFC 7807 format without details."""
         # This would require mocking an error in an endpoint
         # For now, we test the health endpoint which should always succeed
@@ -296,12 +292,12 @@ class TestInternalServerErrors:
 class TestResponseHeaders:
     """Test that response headers are set correctly."""
 
-    def test_request_id_in_response_header(self):
+    async def test_request_id_in_response_header(self, client: TestClient):
         """Test that X-Request-ID is included in response headers."""
         response = client.get("/health")
         assert "X-Request-ID" in response.headers
 
-    def test_content_type_json(self):
+    async def test_content_type_json(self, client: TestClient):
         """Test that error responses are JSON."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -316,7 +312,7 @@ class TestResponseHeaders:
 class TestErrorMessageConsistency:
     """Test that error responses are consistent and helpful."""
 
-    def test_validation_error_clarity(self):
+    async def test_validation_error_clarity(self, client: TestClient):
         """Test that validation errors provide clear field information."""
         response = client.post(
             "/api/v1/auth/signup",
@@ -333,7 +329,7 @@ class TestErrorMessageConsistency:
             assert "message" in error
             assert "type" in error
 
-    async def test_resource_not_found_includes_instance(self, client):
+    async def test_resource_not_found_includes_instance(self, client: TestClient):
         """Test that 404 errors include the resource instance URI."""
         # Register user
         signup_response = client.post(
