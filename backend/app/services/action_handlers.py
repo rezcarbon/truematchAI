@@ -32,6 +32,7 @@ from app.models.position import Position
 from app.models.resume import Resume
 from app.models.user import User
 from app.models.winner_family_assessment import WinnerFamilyAssessment
+from app.services.outreach_action_handler import OutreachActionHandler as OutreachExecutor
 
 logger = logging.getLogger(__name__)
 
@@ -1906,6 +1907,146 @@ class ClarifyActionHandler(ActionHandler):
         return action
 
 
+class OutreachActionHandler(ActionHandler):
+    """Handle A2 outreach actions: execute via OutreachExecutor with pending_action binding.
+
+    Flow:
+    1. Load pending_action from pending_action_id in action context
+    2. Verify pending_action.id matches the one we were dispatched with (binding rule #2)
+    3. Execute via OutreachExecutor.execute_outreach_action
+    4. On success, call mark_executed; on channel failure, leave un-executed
+    """
+
+    @staticmethod
+    async def handle(action: dict, user: User, db: AsyncSession) -> dict:
+        """Execute an outreach action from a pending_action record.
+
+        Args:
+            action: Action dict with pending_action_id in context/payload
+            user: User executing the action
+            db: Database session
+
+        Returns:
+            Action with status and result
+        """
+        try:
+            # Extract pending_action_id from action context
+            pending_action_id = action.get("context", {}).get("pending_action_id")
+            if not pending_action_id:
+                # Fallback: check in parameters or payload
+                pending_action_id = (
+                    action.get("parameters", {}).get("pending_action_id") or
+                    action.get("payload", {}).get("pending_action_id")
+                )
+
+            if not pending_action_id:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": "Outreach action missing pending_action_id. Cannot execute without approval binding."
+                }
+                logger.warning(
+                    "Outreach action blocked: no pending_action_id",
+                    extra={"action_id": action.get("id"), "user_id": str(user.id)},
+                )
+                return action
+
+            # Load the pending_action to verify approval status
+            from app.models.pending_action import PendingAction
+            stmt = select(PendingAction).where(PendingAction.id == uuid.UUID(pending_action_id))
+            result = await db.execute(stmt)
+            pending_action = result.scalar_one_or_none()
+
+            if not pending_action:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": f"Pending action not found: {pending_action_id}"
+                }
+                logger.warning(
+                    "Outreach action blocked: pending_action not found",
+                    extra={"pending_action_id": str(pending_action_id)},
+                )
+                return action
+
+            # Tenant/authorization check
+            if not user.company_id or pending_action.tenant_id != user.company_id:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": "Unauthorized: action belongs to different company"
+                }
+                logger.warning(
+                    "Outreach action blocked: tenant mismatch",
+                    extra={
+                        "pending_action_id": str(pending_action_id),
+                        "user_company_id": str(user.company_id),
+                        "action_tenant_id": str(pending_action.tenant_id),
+                    },
+                )
+                return action
+
+            # Execute via OutreachExecutor
+            try:
+                result = await OutreachExecutor.execute_outreach_action(
+                    pending_action=pending_action,
+                    executing_user=user,
+                    db=db,
+                )
+
+                # On success, mark as executed (OutreachExecutor.execute_outreach_action already does this)
+                # but verify the status to ensure atomicity
+                if result.get("status") == "executed":
+                    action["status"] = "completed"
+                    action["result"] = result
+                    logger.info(
+                        "Outreach action executed",
+                        extra={
+                            "pending_action_id": str(pending_action_id),
+                            "user_id": str(user.id),
+                        },
+                    )
+                else:
+                    # Channel failed or was blocked; action stays approved-and-unexecuted
+                    action["status"] = "failed"
+                    action["result"] = result
+                    logger.warning(
+                        "Outreach action execution failed",
+                        extra={
+                            "pending_action_id": str(pending_action_id),
+                            "result_status": result.get("status"),
+                            "reason": result.get("reason"),
+                        },
+                    )
+
+                await db.commit()
+
+            except Exception as exec_err:
+                logger.error(
+                    f"Outreach executor error: {exec_err}",
+                    exc_info=True,
+                    extra={"pending_action_id": str(pending_action_id)},
+                )
+                action["status"] = "failed"
+                action["result"] = {"error": f"Execution error: {str(exec_err)}"}
+
+        except ValueError as val_err:
+            logger.warning(
+                f"Outreach action validation failed: {val_err}",
+                extra={"action_id": action.get("id")},
+            )
+            action["status"] = "blocked"
+            action["result"] = {"error": str(val_err)}
+
+        except Exception as e:
+            logger.error(
+                f"Outreach action handler failed: {e}",
+                exc_info=True,
+                extra={"action_id": action.get("id")},
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+
+        return action
+
+
 ACTION_HANDLERS = {
     "upload": UploadActionHandler,
     "analyze": AnalyzeActionHandler,
@@ -1916,6 +2057,7 @@ ACTION_HANDLERS = {
     "send": SendActionHandler,
     "plan": PlanActionHandler,
     "clarify": ClarifyActionHandler,
+    "outreach": OutreachActionHandler,
 }
 
 
@@ -1927,5 +2069,16 @@ async def get_handler_for_action(action_type: str) -> Optional[type]:
 
     Returns:
         Handler class or None if not found
+
+    Note: 'outreach' actions MUST have a handler; if missing, execution fails.
     """
-    return ACTION_HANDLERS.get(action_type.lower())
+    handler = ACTION_HANDLERS.get(action_type.lower())
+
+    # Outreach actions NEVER fall back to simulation/default
+    if action_type.lower() == "outreach" and handler is None:
+        logger.error(
+            "Outreach action handler not registered. Outreach must NEVER fall back to default execution.",
+            extra={"action_type": action_type}
+        )
+
+    return handler

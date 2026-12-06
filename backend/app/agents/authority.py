@@ -45,6 +45,7 @@ _TIER_BY_TYPE: dict[str, ActionTier] = {
     "schedule": ActionTier.ACT,      # creates commitments involving others
     "approve": ActionTier.ACT,       # an act of authority — needs authority
     "send": ActionTier.ACT,          # external communication
+    "outreach": ActionTier.ACT,      # candidate outreach via email/whatsapp — needs approval
 }
 
 # Names that are A3 by definition. None are registered handlers today;
