@@ -36,27 +36,50 @@ def detect_years_knockouts(profile: dict) -> list[dict]:
                                            "license", "certification", "clearance", "passport"]):
             continue
 
-        # Pattern: "X years as a <Title>" or "X+ years as a <Title>"
-        match = re.search(r'(\d+)\+?\s+years\s+as\s+a\s+([^,\.;]+?)(?:,|\.|\s*$)', text, re.IGNORECASE)
+        # Pattern A: "X years of experience in a <Title> role"
+        # (the form the profile builder itself produces for disqualifiers,
+        # e.g. "Less than 5 years of experience in a Sales Director role")
+        match = re.search(r'(\d+)\+?\s+years\s+of\s+experience\s+in\s+an?\s+([^,\.;]+?)\s+role\b', text, re.IGNORECASE)
         if match:
             years_str, subject = match.groups()
             subject = subject.strip()
-            knockouts.append({
-                "raw": text,
-                "kind": "titled_years",
-                "years": float(years_str),
-                "subject": subject,
-                "classification": "proxy_knockout",
-            })
-            continue
+            if subject_keywords(subject):
+                knockouts.append({
+                    "raw": text,
+                    "kind": "titled_years",
+                    "years": float(years_str),
+                    "subject": subject,
+                    "classification": "proxy_knockout",
+                })
+                continue
 
-        # Pattern: "X years of <Sector> experience" or "X years <Sector> experience"
-        match = re.search(r'(\d+)\+?\s+years\s+(?:of\s+)?([a-zA-Z\s]+?)\s+experience', text, re.IGNORECASE)
+        # Pattern B: "X years as a <Title>" / "X+ years as <Title>" (article optional)
+        match = re.search(r'(\d+)\+?\s+years\s+as\s+(?:an?\s+)?([^,\.;]+?)(?:,|\.|\s*$)', text, re.IGNORECASE)
         if match:
             years_str, subject = match.groups()
             subject = subject.strip()
-            # Only capture if subject looks like a sector (has lowercase words, not a title pattern)
-            if not any(w in subject.lower() for w in ["manager", "director", "lead", "engineer"]):
+            if subject_keywords(subject):
+                knockouts.append({
+                    "raw": text,
+                    "kind": "titled_years",
+                    "years": float(years_str),
+                    "subject": subject,
+                    "classification": "proxy_knockout",
+                })
+                continue
+
+        # Pattern C: "X years of <Sector> experience" or "X years <Sector> experience"
+        # Subject must be a real phrase (never empty, never the word "of" left
+        # over from "years of experience"), must carry keywords, and must not
+        # look like a job title.
+        match = re.search(r'(\d+)\+?\s+years\s+of\s+([a-zA-Z][a-zA-Z\s]*?)\s+experience', text, re.IGNORECASE) or \
+            re.search(r'(\d+)\+?\s+years\s+([a-zA-Z][a-zA-Z\s]*?)\s+experience', text, re.IGNORECASE)
+        if match:
+            years_str, subject = match.groups()
+            subject = subject.strip()
+            if (subject and subject.lower() != "experience"
+                    and subject_keywords(subject)
+                    and not any(w in subject.lower() for w in ["manager", "director", "lead", "engineer"])):
                 knockouts.append({
                     "raw": text,
                     "kind": "sector_years",
@@ -102,6 +125,16 @@ def tenure_analysis(resume_text: str, subject: str) -> dict:
     Returns {subject, keywords, titled_years, functional_years, evidence}.
     """
     keywords = subject_keywords(subject)
+    if not keywords:
+        # No usable subject vocabulary: tenure cannot be assessed.
+        # Return zeros rather than matching every role (threshold would be 0).
+        return {
+            "subject": subject,
+            "keywords": [],
+            "titled_years": 0.0,
+            "functional_years": 0.0,
+            "evidence": [],
+        }
     work_experience = _extract_work_experience(resume_text)
 
     titled_years = 0.0

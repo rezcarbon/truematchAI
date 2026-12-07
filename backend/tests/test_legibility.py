@@ -575,3 +575,72 @@ async def test_legibility_degradation_on_error(db_session):
     # Should have produced a ranking (possibly low score, but ranked)
     assert len(rankings) > 0
     assert "candidate_id" in rankings[0]
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Regression tests added after live acceptance (2026-12-08): the profile
+# builder phrases disqualifiers as the failing condition, e.g.
+# "Less than 5 years of experience in a Sales Director role" — the first
+# live run mis-parsed this as sector_years with subject "of".
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_detect_less_than_years_in_title_role():
+    """Detect: 'Less than 5 years of experience in a Sales Director role' → titled_years."""
+    profile = {
+        "disqualifiers": ["Less than 5 years of experience in a Sales Director role"],
+        "required_capabilities": [],
+    }
+    knockouts = detect_years_knockouts(profile)
+    assert len(knockouts) == 1
+    knockout = knockouts[0]
+    assert knockout["kind"] == "titled_years"
+    assert knockout["classification"] == "proxy_knockout"
+    assert knockout["years"] == 5.0
+    assert knockout["subject"] == "Sales Director"
+
+
+def test_detect_titled_years_without_article():
+    """Detect: '5 years as Sales Director' (no article) → titled_years."""
+    profile = {
+        "disqualifiers": ["5 years as Sales Director"],
+        "required_capabilities": [],
+    }
+    knockouts = detect_years_knockouts(profile)
+    assert len(knockouts) == 1
+    assert knockouts[0]["kind"] == "titled_years"
+    assert knockouts[0]["subject"] == "Sales Director"
+
+
+def test_detect_less_than_sector_years():
+    """Detect: 'Less than 3 years of Education Sales experience' → sector_years."""
+    profile = {
+        "disqualifiers": ["Less than 3 years of Education Sales experience"],
+        "required_capabilities": [],
+    }
+    knockouts = detect_years_knockouts(profile)
+    assert len(knockouts) == 1
+    assert knockouts[0]["kind"] == "sector_years"
+    assert "Education Sales" in knockouts[0]["subject"]
+
+
+def test_detect_plain_years_of_experience_not_knockout():
+    """'5 years of experience' with no title/sector subject is NOT a proxy knockout."""
+    profile = {
+        "disqualifiers": ["Less than 5 years of experience"],
+        "required_capabilities": [],
+    }
+    knockouts = detect_years_knockouts(profile)
+    assert all(k["classification"] != "proxy_knockout" for k in knockouts)
+
+
+def test_tenure_analysis_empty_subject_guard():
+    """A subject with no usable keywords returns zeros, never matches-all."""
+    resume = (
+        "General Manager, Acme Insurance (2018–2023, 5 years)\n"
+        "- Led sales team to 120% of target\n"
+    )
+    result = tenure_analysis(resume, "of")
+    assert result["titled_years"] == 0.0
+    assert result["functional_years"] == 0.0
+    assert result["evidence"] == []

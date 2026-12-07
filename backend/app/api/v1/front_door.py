@@ -347,6 +347,10 @@ async def front_door_chat(
         if orch.current_stage == "ranking":
             rank_action = next((a for a in actions if a.get("type") == "rank"), None)
             rescue_action = next((a for a in actions if a.get("type") == "rescue_scan"), None)
+            # Preserve any other stage-3 actions (e.g. legibility knockout
+            # warnings, emitted as clarify actions) — they must reach the
+            # client, not be discarded when actions is rebuilt below.
+            warning_actions = [a for a in actions if a.get("type") not in ("rank", "rescue_scan")]
 
             # Execute rank first
             rank_actions = [rank_action] if rank_action else []
@@ -377,6 +381,14 @@ async def front_door_chat(
                 # Rank didn't succeed; add rescue_action emitted-only
                 if rescue_action:
                     actions.append(rescue_action)
+
+            # Re-attach stage-3 warning actions and surface their text
+            if warning_actions:
+                actions.extend(warning_actions)
+                for w in warning_actions:
+                    q = (w.get("parameters") or {}).get("question")
+                    if q:
+                        response_text += f" One caution: {q}"
         else:
             # Execute tier A0/A1 actions in autonomous mode; leave A2+ emitted-only
             actions = await _execute_autonomous_actions(actions, user, db)
