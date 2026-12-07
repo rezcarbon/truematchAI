@@ -125,53 +125,118 @@ function displayName(entry: AnyRec): string {
   );
 }
 
-function RankResult({ result }: { result: AnyRec }) {
-  const rankings: AnyRec[] = Array.isArray(result.rankings) ? result.rankings : [];
+function KnockoutAudit({ knockoutAudit }: { knockoutAudit: AnyRec | undefined }) {
+  if (!knockoutAudit || !knockoutAudit.knockouts || knockoutAudit.knockouts.length === 0) return null;
+
   return (
-    <Card className="p-3 w-full max-w-2xl">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">Shortlist</p>
-        <p className="text-xs text-gray-500">
-          {result.scored_candidates ?? rankings.length} scored
-          {result.pool_mode
-            ? ` · ${result.pool_mode === 'company_pool' ? 'your pool' : 'global pool'}`
-            : ''}
-        </p>
-      </div>
-      <div className="mt-2 space-y-3">
-        {rankings.map((entry, i) => (
-          <div key={i} className="border-t pt-2 first:border-t-0 first:pt-0">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">
-                {entry.rank ?? i + 1}. {displayName(entry)}
-              </p>
-              <div className="flex items-center gap-1.5">
-                {entry.confidence && (
-                  <Badge variant="secondary" className="text-[10px]">
-                    {entry.confidence}
-                  </Badge>
-                )}
-                <Badge className="text-xs">{entry.score}</Badge>
-              </div>
-            </div>
-            {entry.disqualified && (
-              <p className="mt-1 text-xs font-medium text-red-700">
-                Disqualifier flagged
-                {entry.disqualify_reason ? `: ${entry.disqualify_reason}` : ''}
-              </p>
-            )}
-            <FamilyScores scores={entry.winner_signals?.signal_family_scores} />
-            <Claims claims={entry.winner_signals?.claims} />
-            <CriterionChips evaluations={entry.criterion_evaluations} />
-            {Array.isArray(entry.risk_flags) && entry.risk_flags.length > 0 && (
-              <p className="mt-1 text-xs text-amber-700">
-                Risk flags: {entry.risk_flags.map((f: any) => (typeof f === 'string' ? f : f?.flag || f?.type || '')).filter(Boolean).join(', ')}
-              </p>
+    <Card className="p-3 w-full max-w-2xl border-orange-300 bg-orange-50">
+      <p className="text-sm font-semibold text-orange-900">Knockout Audit Warning</p>
+      <div className="mt-2 space-y-2">
+        {knockoutAudit.knockouts.map((ko: AnyRec, i: number) => (
+          <div key={i} className="text-xs text-orange-800 border-l-2 border-orange-400 pl-2">
+            <p className="font-medium">{ko.raw}</p>
+            <p className="text-orange-700 mt-0.5">
+              {ko.affected_count} candidates meet this functionally but fail on title
+              {ko.top_affected_count ? ` (${ko.top_affected_count} are strong candidates)` : ''}
+            </p>
+            {ko.suggestion && (
+              <p className="mt-1 text-orange-700 italic">{ko.suggestion}</p>
             )}
           </div>
         ))}
       </div>
     </Card>
+  );
+}
+
+function TranslationSheet({ sheet }: { sheet: AnyRec[] | undefined }) {
+  if (!sheet || sheet.length === 0) return null;
+
+  return (
+    <details className="text-xs border-t pt-1.5 mt-1.5">
+      <summary className="cursor-pointer font-medium text-blue-700">Evidence in your terms</summary>
+      <div className="mt-2 space-y-2 pl-2">
+        {sheet.map((role: AnyRec, i: number) => (
+          <div key={i} className="border-l border-gray-300 pl-2 pb-1.5">
+            <p className="font-medium text-gray-900">{role.original_title}</p>
+            {role.company && <p className="text-xs text-gray-600">{role.company} ({role.start_year}–{role.end_year})</p>}
+            {Array.isArray(role.aligned_capabilities) && role.aligned_capabilities.length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {role.aligned_capabilities.map((cap: string, j: number) => (
+                  <Badge key={j} variant="secondary" className="text-[10px]">{cap}</Badge>
+                ))}
+              </div>
+            )}
+            {Array.isArray(role.evidence_claims) && role.evidence_claims.length > 0 && (
+              <ul className="mt-1 space-y-0.5">
+                {role.evidence_claims.map((claim: AnyRec, j: number) => (
+                  <li key={j} className="text-gray-700 flex items-start gap-1.5">
+                    <span className="flex-1">{claim.text}</span>
+                    {claim.verification_tier && (
+                      <Badge variant="secondary" className="text-[10px] shrink-0">{claim.verification_tier}</Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function RankResult({ result }: { result: AnyRec }) {
+  const rankings: AnyRec[] = Array.isArray(result.rankings) ? result.rankings : [];
+  return (
+    <div className="space-y-2 w-full">
+      {result.knockout_audit && <KnockoutAudit knockoutAudit={result.knockout_audit} />}
+      <Card className="p-3 w-full max-w-2xl">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold">Shortlist</p>
+          <p className="text-xs text-gray-500">
+            {result.scored_candidates ?? rankings.length} scored
+            {result.pool_mode
+              ? ` · ${result.pool_mode === 'company_pool' ? 'your pool' : 'global pool'}`
+              : ''}
+          </p>
+        </div>
+        <div className="mt-2 space-y-3">
+          {rankings.map((entry, i) => (
+            <div key={i} className="border-t pt-2 first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">
+                  {entry.rank ?? i + 1}. {displayName(entry)}
+                </p>
+                <div className="flex items-center gap-1.5">
+                  {entry.confidence && (
+                    <Badge variant="secondary" className="text-[10px]">
+                      {entry.confidence}
+                    </Badge>
+                  )}
+                  <Badge className="text-xs">{entry.score}</Badge>
+                </div>
+              </div>
+              {entry.disqualified && (
+                <p className="mt-1 text-xs font-medium text-red-700">
+                  Disqualifier flagged
+                  {entry.disqualify_reason ? `: ${entry.disqualify_reason}` : ''}
+                </p>
+              )}
+              <FamilyScores scores={entry.winner_signals?.signal_family_scores} />
+              <Claims claims={entry.winner_signals?.claims} />
+              <CriterionChips evaluations={entry.criterion_evaluations} />
+              {Array.isArray(entry.risk_flags) && entry.risk_flags.length > 0 && (
+                <p className="mt-1 text-xs text-amber-700">
+                  Risk flags: {entry.risk_flags.map((f: any) => (typeof f === 'string' ? f : f?.flag || f?.type || '')).filter(Boolean).join(', ')}
+                </p>
+              )}
+              {entry.translation_sheet && <TranslationSheet sheet={entry.translation_sheet} />}
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -209,6 +274,7 @@ function RescueResult({ result }: { result: AnyRec }) {
             )}
             <FamilyScores scores={entry.winner_family_scores} />
             <Claims claims={entry.top_evidence_claims} />
+            {entry.translation_sheet && <TranslationSheet sheet={entry.translation_sheet} />}
           </div>
         ))}
       </div>

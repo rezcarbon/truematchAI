@@ -587,6 +587,18 @@ class RankActionHandler(ActionHandler):
             scored.sort(key=lambda r: r["score"], reverse=True)
             rankings = [{**r, "rank": i + 1} for i, r in enumerate(scored)]
 
+            # Legibility: Add knockout audit if profile-based ranking
+            knockout_audit = None
+            if params.capability_profile:
+                try:
+                    from app.engines.legibility import summarise_knockout_audit
+                    knockout_audit = summarise_knockout_audit(params.capability_profile, rankings)
+                except Exception as e:
+                    logger.warning(
+                        f"Knockout audit failed: {e}",
+                        extra={"action_id": action.get("id")},
+                    )
+
             action["status"] = "completed"
             action["result"] = {
                 "ranking_id": str(uuid.uuid4()),
@@ -597,6 +609,10 @@ class RankActionHandler(ActionHandler):
                 "rankings": rankings[:10],
                 "ranked_at": utcnow().isoformat(),
             }
+
+            # Add knockout_audit if present
+            if knockout_audit:
+                action["result"]["knockout_audit"] = knockout_audit
 
             logger.info(
                 "Candidate ranking completed",
@@ -911,6 +927,43 @@ class RankActionHandler(ActionHandler):
                         )
                         # Continue anyway - recording failures must never block ranking
 
+                    # Legibility: translation sheet and knockout exposure (degrade like E-3)
+                    translation_sheet = None
+                    knockout_exposure = []
+                    try:
+                        from app.engines.legibility import build_translation_sheet, tenure_analysis, detect_years_knockouts
+
+                        translation_sheet = build_translation_sheet(
+                            resume_text=resume_text,
+                            claims=claims,
+                            capability_profile=capability_profile,
+                        )
+
+                        # Compute knockout exposure
+                        knockouts = detect_years_knockouts(capability_profile)
+                        for knockout in knockouts:
+                            subject = knockout.get("subject")
+                            if subject:
+                                tenure = tenure_analysis(resume_text, subject)
+                                titled_years = tenure.get("titled_years", 0)
+                                functional_years = tenure.get("functional_years", 0)
+                                would_eliminate = titled_years < knockout["years"] <= functional_years
+                                knockout_exposure.append({
+                                    "raw": knockout["raw"],
+                                    "kind": knockout["kind"],
+                                    "years": knockout["years"],
+                                    "subject": subject,
+                                    "titled_years": titled_years,
+                                    "functional_years": functional_years,
+                                    "would_eliminate": would_eliminate,
+                                })
+                    except Exception as legibility_err:
+                        logger.warning(
+                            f"Legibility computation failed for {resume.id}: {legibility_err}",
+                            extra={"resume_id": str(resume.id)},
+                        )
+                        # Continue anyway - legibility failures must never block ranking
+
                 except Exception as e:
                     logger.warning(
                         f"Winner signal extraction failed for {resume.id}: {e}",
@@ -938,6 +991,12 @@ class RankActionHandler(ActionHandler):
                     result["winner_signals"] = winner_signals
                 if risk_flags:
                     result["risk_flags"] = risk_flags
+
+                # Legibility: Add translation sheet and knockout exposure
+                if translation_sheet:
+                    result["translation_sheet"] = translation_sheet
+                if knockout_exposure:
+                    result["knockout_exposure"] = knockout_exposure
 
                 scored.append(result)
 
@@ -1240,6 +1299,18 @@ class RankActionHandler(ActionHandler):
                 if claim.quantified:
                     top_evidence.append(claim.text)
 
+            # Get translation sheet for this rescued candidate
+            translation_sheet = None
+            try:
+                from app.engines.legibility import build_translation_sheet
+                translation_sheet = build_translation_sheet(
+                    resume_text=resume_text,
+                    claims=claims,
+                    capability_profile=capability_profile,
+                )
+            except Exception as e:
+                logger.warning(f"Translation sheet failed for {candidate_id}: {e}")
+
             rescue_entry = {
                 "candidate_id": str(resume_id),  # Use resume_id as unique identifier
                 "winner_overall": round(winner_overall, 2),
@@ -1250,6 +1321,10 @@ class RankActionHandler(ActionHandler):
                 "top_evidence_claims": top_evidence,
                 "filter_failures": filter_failures,
             }
+
+            # Add translation_sheet if present
+            if translation_sheet:
+                rescue_entry["translation_sheet"] = translation_sheet
 
             rescued.append(rescue_entry)
 

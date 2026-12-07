@@ -162,6 +162,7 @@ class FrontDoorOrchestrator:
         """
         Stage 3: Rank candidate pool against finalized profile.
         Emit both rank and rescue_scan actions (rescue executes post-rank if applicable).
+        Detect proxy knockouts and emit clarify warnings.
 
         Returns: (actions, rankings_or_empty)
         """
@@ -193,6 +194,35 @@ class FrontDoorOrchestrator:
                 "threshold": 0.75,
             },
         })
+
+        # Legibility: Detect proxy knockouts and emit clarify actions
+        try:
+            from app.engines.legibility import detect_years_knockouts
+
+            profile_dict = profile.model_dump()
+            knockouts = detect_years_knockouts(profile_dict)
+            proxy_knockouts = [k for k in knockouts if k["classification"] == "proxy_knockout"]
+
+            for knockout in proxy_knockouts:
+                warning_text = (
+                    f"This reads as years in the title — did you mean years in the title, "
+                    f"or years doing that work? Title-year knockouts mechanically eliminate "
+                    f"strong candidates whose titles differ; the ranking will show how many "
+                    f"of your strongest pool candidates this affects."
+                )
+                actions.append({
+                    "id": str(uuid.uuid4()),
+                    "type": "clarify",
+                    "description": "Knockout audit warning",
+                    "parameters": {
+                        "field": "knockout_audit",
+                        "question": warning_text,
+                    },
+                })
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Knockout detection failed in stage_3: {e}")
 
         self.current_stage = "ranking"
         return actions, rankings
