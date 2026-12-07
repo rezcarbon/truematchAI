@@ -452,4 +452,199 @@ describe('API Client', () => {
       process.env.NEXT_PUBLIC_API_BASE_URL = originalEnv
     })
   })
+
+  describe('Front Door Chat API', () => {
+    it('sends front door chat message', async () => {
+      const mockResponse = {
+        response: 'Thanks for sharing that.',
+        actions: [{ type: 'clarify', status: 'completed' }],
+        progress: {
+          stage: 'interrogation',
+          percent_complete: 25,
+          missing_fields: ['budget', 'timeline'],
+          next_question: 'What is your budget?',
+        },
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockResponse,
+      })
+
+      const response = await fetch('/api/proxy/front-door/chat/session-123', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Senior developer role' }),
+      })
+
+      const data = await response.json()
+      expect(data.response).toContain('Thanks')
+      expect(data.progress.stage).toBe('interrogation')
+    })
+
+    it('lists front door sessions', async () => {
+      const mockSessions = {
+        sessions: [
+          {
+            session_id: 'sess-1',
+            title: 'Senior Engineer Role',
+            stage: 'ranking',
+            created_at: '2024-12-01T10:00:00Z',
+            updated_at: '2024-12-02T14:30:00Z',
+            message_count: 5,
+          },
+        ],
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockSessions,
+      })
+
+      const response = await fetch('/api/proxy/front-door/sessions')
+      const data = await response.json()
+
+      expect(data.sessions).toHaveLength(1)
+      expect(data.sessions[0].title).toBe('Senior Engineer Role')
+    })
+
+    it('gets front door session detail', async () => {
+      const mockSession = {
+        session_id: 'sess-1',
+        stage: 'ranking',
+        brief: { title: 'Senior Developer', level: 'senior' },
+        capability_profile: { key_skills: ['React', 'Node.js'] },
+        progress: {
+          stage: 'ranking',
+          percent_complete: 75,
+          missing_fields: [],
+          next_question: null,
+        },
+        transcript: [
+          {
+            role: 'user',
+            content: 'Looking for a React developer',
+            ts: '2024-12-01T10:00:00Z',
+          },
+        ],
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockSession,
+      })
+
+      const response = await fetch('/api/proxy/front-door/sessions/sess-1')
+      const data = await response.json()
+
+      expect(data.session_id).toBe('sess-1')
+      expect(data.transcript).toHaveLength(1)
+    })
+  })
+
+  describe('Pending Actions API', () => {
+    it('lists pending actions', async () => {
+      const mockActions = [
+        {
+          id: 'action-1',
+          action_type: 'outreach',
+          tier: 'A2',
+          status: 'pending',
+          payload: { candidate_id: 'cand-1', template: 'intro' },
+          payload_version: 1,
+          created_at: '2024-12-02T10:00:00Z',
+        },
+      ]
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockActions,
+      })
+
+      const response = await fetch('/api/proxy/chat/actions/pending-actions')
+      const data = await response.json()
+
+      expect(data).toHaveLength(1)
+      expect(data[0].action_type).toBe('outreach')
+    })
+
+    it('approves an action', async () => {
+      const mockResponse = {
+        action_id: 'action-1',
+        status: 'approved',
+        payload_version: 1,
+        execution: {
+          status: 'completed',
+          result: { channel: 'email', sent_at: '2024-12-02T10:05:00Z' },
+        },
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockResponse,
+      })
+
+      const response = await fetch(
+        '/api/proxy/chat/actions/approve?action_id=action-1',
+        { method: 'POST' }
+      )
+
+      const data = await response.json()
+      expect(data.status).toBe('approved')
+      expect(data.execution.status).toBe('completed')
+    })
+
+    it('rejects an action with reason', async () => {
+      const mockResponse = {
+        action_id: 'action-1',
+        status: 'rejected',
+        reason: 'Candidate already contacted',
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockResponse,
+      })
+
+      const response = await fetch(
+        '/api/proxy/chat/actions/reject?action_id=action-1',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: 'Candidate already contacted' }),
+        }
+      )
+
+      const data = await response.json()
+      expect(data.status).toBe('rejected')
+    })
+
+    it('edits and reapproves an action', async () => {
+      const mockResponse = {
+        action_id: 'action-1',
+        status: 'approved',
+        payload_version: 2,
+      }
+
+      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockResponse,
+      })
+
+      const response = await fetch(
+        '/api/proxy/chat/actions/edit-and-reapprove?action_id=action-1',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            edits: { payload: { template: 'followup' } },
+          }),
+        }
+      )
+
+      const data = await response.json()
+      expect(data.status).toBe('approved')
+      expect(data.payload_version).toBe(2)
+    })
+  })
 })

@@ -6,6 +6,7 @@ const nav: NavItem[] = [
   { href: "/chat",                     label: "AI Assistant" },
   { href: "/recruiter/profile",        label: "Profile" },
   { divider: true },
+  { href: "/recruiter/associate",      label: "Associate" },
   { href: "/recruiter/pipeline",       label: "Pipeline" },
   { href: "/recruiter/positions",      label: "Positions" },
   { href: "/recruiter/candidates",     label: "Candidates" },

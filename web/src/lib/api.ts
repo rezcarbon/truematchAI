@@ -551,6 +551,31 @@ export const api = {
     ),
   getSharedResult: (token: string) =>
     get<SharedResultView | null>(`/billing/share/${token}`, null),
+
+  // --- front door (associate screen) ---
+  frontDoorChat: (sessionId: string, message: string) =>
+    send<FrontDoorChatResponse>(`/front-door/chat/${sessionId}`, "POST", { message }),
+  listFrontDoorSessions: () =>
+    get<{ sessions: FrontDoorSessionSummary[] }>(`/front-door/sessions`, { sessions: [] }),
+  getFrontDoorSession: (sessionId: string) =>
+    get<FrontDoorSessionDetail>(`/front-door/sessions/${sessionId}`, {
+      session_id: sessionId,
+      stage: "intake",
+      brief: null,
+      capability_profile: null,
+      progress: { stage: "intake", percent_complete: 0, missing_fields: [], next_question: null },
+      transcript: [],
+    }),
+
+  // --- pending actions (approval queue) ---
+  listPendingActions: () =>
+    get<PendingAction[]>(`/chat/actions/pending-actions`, []),
+  approveAction: (actionId: string, payloadEdits?: Record<string, unknown>) =>
+    send<ApprovalResponse>(`/chat/actions/approve?action_id=${actionId}`, "POST", payloadEdits ? { payload_edits: payloadEdits } : {}),
+  rejectAction: (actionId: string, reason: string) =>
+    send<{ action_id: string; status: string; reason: string }>(`/chat/actions/reject?action_id=${actionId}`, "POST", { reason }),
+  editAndReapproveAction: (actionId: string, edits: Record<string, unknown>) =>
+    send<{ action_id: string; status: string; payload_version: number }>(`/chat/actions/edit-and-reapprove?action_id=${actionId}`, "POST", { edits }),
 };
 
 export interface ReferralInfo {
@@ -633,4 +658,71 @@ export interface BillingSummary {
     fulfillment_status: string;
     created_at: string | null;
   }[];
+}
+
+export interface FrontDoorChatResponse {
+  response: string;
+  actions: Array<{
+    type: string;
+    status: string;
+    tier?: string;
+    result?: Record<string, unknown>;
+  }>;
+  progress: {
+    stage: string;
+    percent_complete: number;
+    missing_fields: string[];
+    next_question: string | null;
+  };
+}
+
+export interface FrontDoorSessionSummary {
+  session_id: string;
+  title: string;
+  stage: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+}
+
+export interface FrontDoorSessionDetail {
+  session_id: string;
+  stage: string;
+  brief: Record<string, unknown> | null;
+  capability_profile: Record<string, unknown> | null;
+  progress: {
+    stage: string;
+    percent_complete: number;
+    missing_fields: string[];
+    next_question: string | null;
+  };
+  transcript: Array<{
+    role: "user" | "assistant";
+    content: string;
+    ts: string;
+    actions?: Array<{ type: string; status: string }>;
+    progress?: Record<string, unknown>;
+  }>;
+}
+
+export interface PendingAction {
+  id: string;
+  action_type: string;
+  tier: string;
+  status: string;
+  payload: Record<string, unknown>;
+  payload_version: number;
+  created_at: string;
+  approved_by_id?: string;
+  approved_at?: string;
+}
+
+export interface ApprovalResponse {
+  action_id: string;
+  status: string;
+  payload_version?: number;
+  execution?: {
+    status: string;
+    result?: Record<string, unknown>;
+  };
 }
