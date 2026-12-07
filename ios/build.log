@@ -1,0 +1,1066 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -scheme TrueMatch -destination "generic/platform=iOS Simulator" -configuration Debug
+
+2026-12-07 20:19:34.091 xcodebuild[43536:13423527] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-07 20:19:34.102 xcodebuild[43536:13423527] [MT] IDESchemeActionsInvocationRecord: Device <DVTiOSDeviceSimulatorPlaceholder: 0x7b49d8de00 (Any iOS Simulator Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'TrueMatch' in project 'TrueMatch' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Resources/Localizable.xcstrings
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: df700eaa9d2ebe724029ef4590e932fa
+Build description path: /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/XCBuildData/df700eaa9d2ebe724029ef4590e932fa.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/modvader/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+    cd /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/modvader/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+ProcessInfoPlistFile /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/TrueMatch.app/Info.plist /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Info.plist (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-infoPlistUtility /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/TrueMatch.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/assetcatalog_generated_info.plist -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/TrueMatch.app/Info.plist
+
+SwiftDriver TrueMatch normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TrueMatch -Onone @/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -F /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch_const_extract_protocols.json -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-generated-files.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-own-target-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-all-target-headers.hmap -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-project-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources-normal/arm64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/arm64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/arm64/TrueMatch-Swift.h -working-directory /Users/modvader/Documents/codebase/truematchAI/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver TrueMatch normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TrueMatch -Onone @/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -F /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -c -j10 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch_const_extract_protocols.json -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-generated-files.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-own-target-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-all-target-headers.hmap -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-project-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources-normal/x86_64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/x86_64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch-Swift.h -working-directory /Users/modvader/Documents/codebase/truematchAI/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftCompile normal arm64 Compiling\ JobMatchingView.swift,\ JobRecommendationsViewModel.swift,\ LoadingView.swift,\ LocalStore.swift,\ LoginView.swift,\ MatchTimelineView.swift,\ NetworkMonitor.swift,\ NotificationHandler.swift,\ OfflineQueue.swift,\ OfflineQueueManagerExtended.swift,\ OfflineQueueSetup.swift,\ OnboardingFlowState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/JobMatching/JobMatchingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/JobRecommendationsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/LoadingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/LocalStore.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/LoginView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/MatchTimelineView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/NetworkMonitor.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/NotificationHandler.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueue.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueueManagerExtended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/OfflineQueueSetup.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingFlowState.swift (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/JobMatching/JobMatchingView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile JobMatchingView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/JobRecommendationsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile JobRecommendationsViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/LoadingView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile LoadingView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/LocalStore.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile LocalStore.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/LoginView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile LoginView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/MatchTimelineView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile MatchTimelineView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/NetworkMonitor.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile NetworkMonitor.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/NotificationHandler.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile NotificationHandler.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueue.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile OfflineQueue.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueueManagerExtended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile OfflineQueueManagerExtended.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/OfflineQueueSetup.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile OfflineQueueSetup.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingFlowState.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile OnboardingFlowState.swift
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueueManagerExtended.swift:303:19: error: value of type 'SyncState' has no member 'updatedAt'
+301 |         guard let syncState = syncState else { return }
+302 |         update(syncState)
+303 |         syncState.updatedAt = .now
+    |                   `- error: value of type 'SyncState' has no member 'updatedAt'
+304 |         try? context.save()
+305 |     }
+
+SwiftCompile normal arm64 Compiling\ OnboardingView.swift,\ PhotoResumeUploadView.swift,\ PositionModels.swift,\ PositionsListView.swift,\ PositionsViewModel.swift,\ PreviewData.swift,\ PrivacySettingsView.swift,\ ProfileView.swift,\ PushNotificationManager.swift,\ RecruiterCandidateSearchView.swift,\ RecruiterCommandCentreView.swift,\ RecruiterCommandCentreViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/PhotoResumeUploadView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsListView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Preview\ Content/PreviewData.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/PrivacySettingsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Profile/ProfileView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/PushNotificationManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCandidateSearchView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile OnboardingView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/PhotoResumeUploadView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PhotoResumeUploadView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PositionModels.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsListView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PositionsListView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PositionsViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Preview\ Content/PreviewData.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PreviewData.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/PrivacySettingsView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PrivacySettingsView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Profile/ProfileView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ProfileView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/PushNotificationManager.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile PushNotificationManager.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCandidateSearchView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterCandidateSearchView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterCommandCentreView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterCommandCentreViewModel+Extended.swift
+
+SwiftCompile normal arm64 Compiling\ APIClient.swift,\ APIEndpoints.swift,\ APIModels.swift,\ AdminConsoleViews.swift,\ AgentDashboardView.swift,\ AgentDashboardViewModel.swift,\ AppConfiguration.swift,\ AppDelegate.swift,\ AppState.swift,\ ApplicationTrackingViewModel.swift,\ AssessmentResultView.swift,\ AssessmentResultsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift:113:51: error: cannot assign to property: 'status' is a 'let' constant
+111 | 
+112 |             if let index = applications.firstIndex(where: { $0.id == application.id }) {
+113 |                 applications[index].offerDetails?.status = "declined"
+    |                                                   `- error: cannot assign to property: 'status' is a 'let' constant
+114 |             }
+115 |             organizeByStage()
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateModels.swift:185:5: note: change 'let' to 'var' to make it mutable
+183 |     let offerLetterUrl: String?
+184 |     let responseDeadline: String?
+185 |     let status: String // "pending", "accepted", "declined"
+    |     `- note: change 'let' to 'var' to make it mutable
+186 | }
+187 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift:53:66: error: contextual closure type '(LearningPath, LearningPath) throws -> Bool' expects 2 arguments, but 1 was used in closure body
+ 51 |             self.strengths = assessment.strengths.sorted { $0.confidenceScore > $1.confidenceScore }
+ 52 |             self.skillGaps = assessment.skillGaps.sorted { $0.confidenceScore > $1.confidenceScore }
+ 53 |             self.learningPaths = assessment.learningPaths.sorted { $0.estimatedHours }
+    |                                                                  `- error: contextual closure type '(LearningPath, LearningPath) throws -> Bool' expects 2 arguments, but 1 was used in closure body
+ 54 |             self.viewedAt = Date()
+ 55 | 
+
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIClient.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIEndpoints.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIModels.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AdminConsoleViews.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AgentDashboardView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AgentDashboardViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppConfiguration.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppDelegate.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppState.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ApplicationTrackingViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AssessmentResultView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AssessmentResultsViewModel.swift
+
+SwiftCompile normal arm64 Compiling\ RecruiterCommandCentreViewModel.swift,\ RecruiterDecisionView.swift,\ RecruiterDecisionViewModel+Extended.swift,\ RecruiterDecisionViewModel.swift,\ RecruiterModels.swift,\ RecruiterPipelineView.swift,\ RecruiterPipelineViewModel+Extended.swift,\ RecruiterPipelineViewModel.swift,\ RecruiterSearchViewModel+Extended.swift,\ RecruiterSearchViewModel.swift,\ RecruiterTabView.swift,\ ResumeCache.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterTabView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/ResumeCache.swift (in target 'TrueMatch' from project 'TrueMatch')
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift:94:78: error: Global functions are not supported in this predicate (from macro 'Predicate')
+ 92 | 
+ 93 |         let descriptor = FetchDescriptor<CachedRecruiterData>(
+ 94 |             predicate: #Predicate { $0.dataType == "tasks" && $0.expiresAt > Date() }
+    |                                                                              `- error: Global functions are not supported in this predicate (from macro 'Predicate')
+ 95 |         )
+ 96 |         if let cached = try? context.fetch(descriptor).first,
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift:104:82: error: Global functions are not supported in this predicate (from macro 'Predicate')
+102 |         // Similar for other data types
+103 |         let posDescriptor = FetchDescriptor<CachedRecruiterData>(
+104 |             predicate: #Predicate { $0.dataType == "positions" && $0.expiresAt > Date() }
+    |                                                                                  `- error: Global functions are not supported in this predicate (from macro 'Predicate')
+105 |         )
+106 |         if let cached = try? context.fetch(posDescriptor).first,
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift:53:11: warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+ 51 |             pendingOffers.removeAll { $0.id == offer.id }
+ 52 |             currentOffer = nil
+ 53 |         } catch {
+    |           `- warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+ 54 |             TrueMatchLogger.log(.error, "Recruiter: send offer failed: \(error)")
+ 55 |             errorMessage = error.localizedDescription
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift:221:29: error: type 'Any' cannot conform to 'Encodable' [#ProtocolTypeNonConformance]
+219 |         encoder.dateEncodingStrategy = .iso8601
+220 | 
+221 |         return try? encoder.encode(report)
+    |                             |- error: type 'Any' cannot conform to 'Encodable' [#ProtocolTypeNonConformance]
+    |                             |- note: only concrete types such as structs, enums and classes can conform to protocols
+    |                             `- note: requirement from conditional conformance of '[String : Any]' to 'Encodable'
+222 |     }
+223 | }
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:110:33: error: non-static property 'savedSearches' declared inside an extension cannot have a wrapper
+108 |     }
+109 | 
+110 |     @Published private(set) var savedSearches: [SavedSearch] = []
+    |                                 `- error: non-static property 'savedSearches' declared inside an extension cannot have a wrapper
+111 | 
+112 |     /// Save current search criteria.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:110:33: error: extensions must not contain stored properties
+108 |     }
+109 | 
+110 |     @Published private(set) var savedSearches: [SavedSearch] = []
+    |                                 `- error: extensions must not contain stored properties
+111 | 
+112 |     /// Save current search criteria.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:148:20: error: non-static property 'sortOption' declared inside an extension cannot have a wrapper
+146 |     }
+147 | 
+148 |     @Published var sortOption: SearchResultSortOption = .relevance
+    |                    `- error: non-static property 'sortOption' declared inside an extension cannot have a wrapper
+149 | 
+150 |     /// Sort results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:148:20: error: extensions must not contain stored properties
+146 |     }
+147 | 
+148 |     @Published var sortOption: SearchResultSortOption = .relevance
+    |                    `- error: extensions must not contain stored properties
+149 | 
+150 |     /// Sort results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:170:33: error: non-static property 'currentPage' declared inside an extension cannot have a wrapper
+168 |     // MARK: - Pagination
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+    |                                 `- error: non-static property 'currentPage' declared inside an extension cannot have a wrapper
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:170:33: error: extensions must not contain stored properties
+168 |     // MARK: - Pagination
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+    |                                 `- error: extensions must not contain stored properties
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:171:33: error: non-static property 'hasMoreResults' declared inside an extension cannot have a wrapper
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+    |                                 `- error: non-static property 'hasMoreResults' declared inside an extension cannot have a wrapper
+172 |     private var searchCursor: String?
+173 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:171:33: error: extensions must not contain stored properties
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+    |                                 `- error: extensions must not contain stored properties
+172 |     private var searchCursor: String?
+173 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:172:17: error: extensions must not contain stored properties
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+    |                 `- error: extensions must not contain stored properties
+173 | 
+174 |     /// Load next page of results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:206:33: error: non-static property 'favoriteResults' declared inside an extension cannot have a wrapper
+204 |     // MARK: - Favorites/Starred Results
+205 | 
+206 |     @Published private(set) var favoriteResults: Set<String> = []
+    |                                 `- error: non-static property 'favoriteResults' declared inside an extension cannot have a wrapper
+207 | 
+208 |     func toggleFavorite(_ resultId: String) {
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:206:33: error: extensions must not contain stored properties
+204 |     // MARK: - Favorites/Starred Results
+205 | 
+206 |     @Published private(set) var favoriteResults: Set<String> = []
+    |                                 `- error: extensions must not contain stored properties
+207 | 
+208 |     func toggleFavorite(_ resultId: String) {
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Decodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Decodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Decodable' because '(min: Double, max: Double)' does not conform to 'Decodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Decodable.init:2:1: note: protocol requires initializer 'init(from:)' with type 'Decodable'
+1 | protocol Decodable {
+2 | init(from decoder: any Decoder) throws}
+  | `- note: protocol requires initializer 'init(from:)' with type 'Decodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Encodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Encodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Encodable' because '(min: Double, max: Double)' does not conform to 'Encodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Encodable.encode:2:6: note: protocol requires function 'encode(to:)' with type 'Encodable'
+1 | protocol Encodable {
+2 | func encode(to encoder: any Encoder) throws}
+  |      `- note: protocol requires function 'encode(to:)' with type 'Encodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Decodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Decodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Decodable' because '(min: Double, max: Double)' does not conform to 'Decodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Decodable.init:2:1: note: protocol requires initializer 'init(from:)' with type 'Decodable'
+1 | protocol Decodable {
+2 | init(from decoder: any Decoder) throws}
+  | `- note: protocol requires initializer 'init(from:)' with type 'Decodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:25:23: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 23 |             resultCount: results.count
+ 24 |         )
+ 25 |         searchHistory.insert(entry, at: 0)
+    |                       `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 26 | 
+ 27 |         // Keep only last 20 searches
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:29:27: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 27 |         // Keep only last 20 searches
+ 28 |         if searchHistory.count > 20 {
+ 29 |             searchHistory.removeLast()
+    |                           `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 30 |         }
+ 31 |     }
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:35:23: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 33 |     /// Clear search history.
+ 34 |     func clearSearchHistory() {
+ 35 |         searchHistory.removeAll()
+    |                       `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 36 |     }
+ 37 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:44:15: error: 'performSearch' is inaccessible due to 'private' protection level
+ 42 |         scoreMin = history.scoreRange.min
+ 43 |         scoreMax = history.scoreRange.max
+ 44 |         await performSearch()
+    |               `- error: 'performSearch' is inaccessible due to 'private' protection level
+ 45 |     }
+ 46 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift:47:18: note: 'performSearch()' declared here
+ 45 |     // MARK: - Search
+ 46 | 
+ 47 |     private func performSearch() async {
+    |                  `- note: 'performSearch()' declared here
+ 48 |         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+ 49 |             results = []
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:71:15: error: 'performSearch' is inaccessible due to 'private' protection level
+ 69 |         }
+ 70 | 
+ 71 |         await performSearch()
+    |               `- error: 'performSearch' is inaccessible due to 'private' protection level
+ 72 |     }
+ 73 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift:47:18: note: 'performSearch()' declared here
+ 45 |     // MARK: - Search
+ 46 | 
+ 47 |     private func performSearch() async {
+    |                  `- note: 'performSearch()' declared here
+ 48 |         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+ 49 |             results = []
+
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterCommandCentreViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionViewModel+Extended.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterModels.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineViewModel+Extended.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterSearchViewModel+Extended.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterSearchViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterTabView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterTabView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/ResumeCache.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ResumeCache.swift
+
+SwiftCompile normal arm64 Compiling\ AssessmentViewModel.swift,\ AuthState.swift,\ CVAnalysisModels.swift,\ CVAnalysisView.swift,\ CachedAssessment.swift,\ CachedProfile.swift,\ CandidateApplicationTrackingView.swift,\ CandidateAssessmentResultsView.swift,\ CandidateCareerCoachView.swift,\ CandidateJobRecommendationsView.swift,\ CandidateModels.swift,\ CandidateTabView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/AuthState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedAssessment.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedProfile.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateApplicationTrackingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateAssessmentResultsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateCareerCoachView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateJobRecommendationsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateTabView.swift (in target 'TrueMatch' from project 'TrueMatch')
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateApplicationTrackingView.swift:99:25: error: failed to produce diagnostic for expression; please submit a bug report (https://swift.org/contributing/#reporting-bugs)
+ 97 |     let theme: TrueMatchTheme
+ 98 | 
+ 99 |     var body: some View {
+    |                         `- error: failed to produce diagnostic for expression; please submit a bug report (https://swift.org/contributing/#reporting-bugs)
+100 |         VStack(spacing: theme.spacing.sm) {
+101 |             Text("Application Pipeline")
+
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AssessmentViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/AuthState.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AuthState.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CVAnalysisModels.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CVAnalysisView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedAssessment.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CachedAssessment.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedProfile.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CachedProfile.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateApplicationTrackingView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateApplicationTrackingView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateAssessmentResultsView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateAssessmentResultsView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateCareerCoachView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateCareerCoachView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateJobRecommendationsView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateJobRecommendationsView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateModels.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateTabView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile CandidateTabView.swift
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ TrueMatch (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal x86_64 (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    
+
+SwiftCompile normal x86_64 Compiling\ TrajectoryView.swift,\ TransitionPathwaysModels.swift,\ TransitionPathwaysView.swift,\ TrueMatchApp.swift,\ TrueMatchLogger.swift,\ TrueMatchTheme.swift,\ TrueMatchThemeExtended.swift,\ View+Extensions.swift,\ WebSocketClient.swift,\ WorkspaceModels.swift,\ GeneratedAssetSymbols.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/TrajectoryView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/TrueMatchApp.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Utilities/TrueMatchLogger.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchTheme.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchThemeExtended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/View+Extensions.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/WebSocketClient.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/WorkspaceModels.swift /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/TrajectoryView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TrajectoryView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TransitionPathwaysModels.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TransitionPathwaysView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/TrueMatchApp.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TrueMatchApp.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Utilities/TrueMatchLogger.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TrueMatchLogger.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchTheme.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TrueMatchTheme.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchThemeExtended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile TrueMatchThemeExtended.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/View+Extensions.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile View+Extensions.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/WebSocketClient.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile WebSocketClient.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/WorkspaceModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile WorkspaceModels.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TrueMatch (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal arm64 (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    
+
+SwiftCompile normal x86_64 Compiling\ APIClient.swift,\ APIEndpoints.swift,\ APIModels.swift,\ AdminConsoleViews.swift,\ AgentDashboardView.swift,\ AgentDashboardViewModel.swift,\ AppConfiguration.swift,\ AppDelegate.swift,\ AppState.swift,\ ApplicationTrackingViewModel.swift,\ AssessmentResultView.swift,\ AssessmentResultsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift:113:51: error: cannot assign to property: 'status' is a 'let' constant
+111 | 
+112 |             if let index = applications.firstIndex(where: { $0.id == application.id }) {
+113 |                 applications[index].offerDetails?.status = "declined"
+    |                                                   `- error: cannot assign to property: 'status' is a 'let' constant
+114 |             }
+115 |             organizeByStage()
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateModels.swift:185:5: note: change 'let' to 'var' to make it mutable
+183 |     let offerLetterUrl: String?
+184 |     let responseDeadline: String?
+185 |     let status: String // "pending", "accepted", "declined"
+    |     `- note: change 'let' to 'var' to make it mutable
+186 | }
+187 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift:53:66: error: contextual closure type '(LearningPath, LearningPath) throws -> Bool' expects 2 arguments, but 1 was used in closure body
+ 51 |             self.strengths = assessment.strengths.sorted { $0.confidenceScore > $1.confidenceScore }
+ 52 |             self.skillGaps = assessment.skillGaps.sorted { $0.confidenceScore > $1.confidenceScore }
+ 53 |             self.learningPaths = assessment.learningPaths.sorted { $0.estimatedHours }
+    |                                                                  `- error: contextual closure type '(LearningPath, LearningPath) throws -> Bool' expects 2 arguments, but 1 was used in closure body
+ 54 |             self.viewedAt = Date()
+ 55 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift:53:71: error: cannot convert value of type 'Int' to closure result type 'Bool'
+ 51 |             self.strengths = assessment.strengths.sorted { $0.confidenceScore > $1.confidenceScore }
+ 52 |             self.skillGaps = assessment.skillGaps.sorted { $0.confidenceScore > $1.confidenceScore }
+ 53 |             self.learningPaths = assessment.learningPaths.sorted { $0.estimatedHours }
+    |                                                                       `- error: cannot convert value of type 'Int' to closure result type 'Bool'
+ 54 |             self.viewedAt = Date()
+ 55 | 
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift -primary-file /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/AuthState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/CVAnalysisView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedAssessment.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/CachedProfile.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateApplicationTrackingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateAssessmentResultsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateCareerCoachView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateJobRecommendationsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CandidateTabView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/CapabilityNarrativeView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CapabilityTranslation/CapabilityTranslationModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CapabilityTranslation/CapabilityTranslationView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/CareerCoachViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/ChatModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/ChatView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/ChatViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/ComponentExamples.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/DashboardViews.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/Date+Extensions.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/DecisionsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Utilities/DeepLinkHandler.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/DocumentPicker.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/DualScoreView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/GapAnalysisView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/GovernanceComplianceViews.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/GovernanceStatusView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Utilities/HapticManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/History/HistoryView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/IngestQueueView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/IngestQueueViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/JDDraftReviewView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/JDDraftReviewViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/JDSimulationView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/JobMatching/JobMatchingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/JobRecommendationsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/LoadingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/LocalStore.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/LoginView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/MatchTimelineView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/NetworkMonitor.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/NotificationHandler.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueue.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/OfflineQueueManagerExtended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/OfflineQueueSetup.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingFlowState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/OnboardingView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CVAnalysis/PhotoResumeUploadView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsListView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Positions/PositionsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Preview\ Content/PreviewData.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/PrivacySettingsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Profile/ProfileView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Notifications/PushNotificationManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCandidateSearchView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterTabView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/ResumeCache.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeTextInput.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/ReviewsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SessionManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Settings/SettingsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/SignUpView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SingpassAuthManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/SpeechRecognizer.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/String+Extensions.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/SupplementaryInfoView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/SyncEngine.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMBadge.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMButton.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMCard.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMDecisionBadge.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMDeltaBar.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMNarrativeBlock.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMScoreGauge.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMSkillRadar.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/Components/TMTextField.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/CapabilityTranslation/ThreeSignalGapView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/TrajectoryView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/TransitionPathways/TransitionPathwaysView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/TrueMatchApp.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Utilities/TrueMatchLogger.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchTheme.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Design/TrueMatchThemeExtended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/View+Extensions.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/WebSocketClient.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/WorkspaceModels.swift /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/GeneratedAssetSymbols.swift -supplementary-output-file-map /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/supplementaryOutputs-2 -target x86_64-apple-ios17.0-simulator -module-can-import-version DeveloperToolsSupport 24.20.2 24.20.2 -disable-cross-import-overlay-search -swift-module-cross-import AuthenticationServices /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Cryptexes/OS/System/Library/Frameworks/AuthenticationServices.framework/Modules/AuthenticationServices.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import AuthenticationServices /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/AuthenticationServices.framework/Modules/AuthenticationServices.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/WidgetKit.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import PhotosUI /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/PhotosUI.framework/Modules/PhotosUI.swiftcrossimport/WidgetKit.swiftoverlay -swift-module-cross-import SwiftData /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/SwiftData.framework/Modules/SwiftData.swiftcrossimport/CoreData.swiftoverlay -swift-module-cross-import SwiftData /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/SwiftData.framework/Modules/SwiftData.swiftcrossimport/SwiftUI.swiftoverlay -swift-module-cross-import UserNotifications /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/UserNotifications.framework/Modules/UserNotifications.swiftcrossimport/AppIntents.swiftoverlay -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftDataMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftDataMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch-dependencies-2.json -enable-objc-interop -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -I /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -F /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator -module-cache-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -swift-version 5 -Onone -D DEBUG -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/modvader/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/modvader/Documents/codebase/truematchAI/ios -enable-anonymous-context-mangled-names -file-compilation-dir /Users/modvader/Documents/codebase/truematchAI/ios -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-generated-files.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-own-target-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-all-target-headers.hmap -Xcc -iquote -Xcc /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/TrueMatch-project-headers.hmap -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources-normal/x86_64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources/x86_64 -Xcc -I/Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/DerivedSources -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name TrueMatch -const-gather-protocols-file /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch_const_extract_protocols.json -disable-clang-spi -clang-target x86_64-apple-ios27.2-simulator -target-sdk-version 27.2 -target-sdk-name iphonesimulator27.2 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIClient.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIEndpoints.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIModels.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AdminConsoleViews.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AgentDashboardView.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AgentDashboardViewModel.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppConfiguration.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppDelegate.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppState.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/ApplicationTrackingViewModel.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AssessmentResultView.o -o /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AssessmentResultsViewModel.o -debug-module-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/TrueMatch.swiftmodule -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIClient.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIEndpoints.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/APIModels.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AdminConsoleViews.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AgentDashboardView.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AgentDashboardViewModel.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppConfiguration.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppDelegate.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AppState.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/ApplicationTrackingViewModel.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AssessmentResultView.o -index-unit-output-path /TrueMatch.build/Debug-iphonesimulator/TrueMatch.build/Objects-normal/x86_64/AssessmentResultsViewModel.o -index-store-path /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Index.noindex/DataStore -index-system-modules
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIClient.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIEndpoints.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile APIModels.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AdminConsoleViews.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AgentDashboardView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AgentDashboardViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppConfiguration.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppDelegate.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AppState.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ApplicationTrackingViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AssessmentResultView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile AssessmentResultsViewModel.swift
+
+SwiftCompile normal x86_64 Compiling\ RecruiterCommandCentreViewModel.swift,\ RecruiterDecisionView.swift,\ RecruiterDecisionViewModel+Extended.swift,\ RecruiterDecisionViewModel.swift,\ RecruiterModels.swift,\ RecruiterPipelineView.swift,\ RecruiterPipelineViewModel+Extended.swift,\ RecruiterPipelineViewModel.swift,\ RecruiterSearchViewModel+Extended.swift,\ RecruiterSearchViewModel.swift,\ RecruiterTabView.swift,\ ResumeCache.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterTabView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/ResumeCache.swift (in target 'TrueMatch' from project 'TrueMatch')
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift:94:78: error: Global functions are not supported in this predicate (from macro 'Predicate')
+ 92 | 
+ 93 |         let descriptor = FetchDescriptor<CachedRecruiterData>(
+ 94 |             predicate: #Predicate { $0.dataType == "tasks" && $0.expiresAt > Date() }
+    |                                                                              `- error: Global functions are not supported in this predicate (from macro 'Predicate')
+ 95 |         )
+ 96 |         if let cached = try? context.fetch(descriptor).first,
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift:104:82: error: Global functions are not supported in this predicate (from macro 'Predicate')
+102 |         // Similar for other data types
+103 |         let posDescriptor = FetchDescriptor<CachedRecruiterData>(
+104 |             predicate: #Predicate { $0.dataType == "positions" && $0.expiresAt > Date() }
+    |                                                                                  `- error: Global functions are not supported in this predicate (from macro 'Predicate')
+105 |         )
+106 |         if let cached = try? context.fetch(posDescriptor).first,
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift:53:11: warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+ 51 |             pendingOffers.removeAll { $0.id == offer.id }
+ 52 |             currentOffer = nil
+ 53 |         } catch {
+    |           `- warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+ 54 |             TrueMatchLogger.log(.error, "Recruiter: send offer failed: \(error)")
+ 55 |             errorMessage = error.localizedDescription
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift:221:29: error: type 'Any' cannot conform to 'Encodable' [#ProtocolTypeNonConformance]
+219 |         encoder.dateEncodingStrategy = .iso8601
+220 | 
+221 |         return try? encoder.encode(report)
+    |                             |- error: type 'Any' cannot conform to 'Encodable' [#ProtocolTypeNonConformance]
+    |                             |- note: only concrete types such as structs, enums and classes can conform to protocols
+    |                             `- note: requirement from conditional conformance of '[String : Any]' to 'Encodable'
+222 |     }
+223 | }
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:110:33: error: non-static property 'savedSearches' declared inside an extension cannot have a wrapper
+108 |     }
+109 | 
+110 |     @Published private(set) var savedSearches: [SavedSearch] = []
+    |                                 `- error: non-static property 'savedSearches' declared inside an extension cannot have a wrapper
+111 | 
+112 |     /// Save current search criteria.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:110:33: error: extensions must not contain stored properties
+108 |     }
+109 | 
+110 |     @Published private(set) var savedSearches: [SavedSearch] = []
+    |                                 `- error: extensions must not contain stored properties
+111 | 
+112 |     /// Save current search criteria.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:148:20: error: non-static property 'sortOption' declared inside an extension cannot have a wrapper
+146 |     }
+147 | 
+148 |     @Published var sortOption: SearchResultSortOption = .relevance
+    |                    `- error: non-static property 'sortOption' declared inside an extension cannot have a wrapper
+149 | 
+150 |     /// Sort results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:148:20: error: extensions must not contain stored properties
+146 |     }
+147 | 
+148 |     @Published var sortOption: SearchResultSortOption = .relevance
+    |                    `- error: extensions must not contain stored properties
+149 | 
+150 |     /// Sort results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:170:33: error: non-static property 'currentPage' declared inside an extension cannot have a wrapper
+168 |     // MARK: - Pagination
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+    |                                 `- error: non-static property 'currentPage' declared inside an extension cannot have a wrapper
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:170:33: error: extensions must not contain stored properties
+168 |     // MARK: - Pagination
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+    |                                 `- error: extensions must not contain stored properties
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:171:33: error: non-static property 'hasMoreResults' declared inside an extension cannot have a wrapper
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+    |                                 `- error: non-static property 'hasMoreResults' declared inside an extension cannot have a wrapper
+172 |     private var searchCursor: String?
+173 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:171:33: error: extensions must not contain stored properties
+169 | 
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+    |                                 `- error: extensions must not contain stored properties
+172 |     private var searchCursor: String?
+173 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:172:17: error: extensions must not contain stored properties
+170 |     @Published private(set) var currentPage: Int = 1
+171 |     @Published private(set) var hasMoreResults: Bool = false
+172 |     private var searchCursor: String?
+    |                 `- error: extensions must not contain stored properties
+173 | 
+174 |     /// Load next page of results.
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:206:33: error: non-static property 'favoriteResults' declared inside an extension cannot have a wrapper
+204 |     // MARK: - Favorites/Starred Results
+205 | 
+206 |     @Published private(set) var favoriteResults: Set<String> = []
+    |                                 `- error: non-static property 'favoriteResults' declared inside an extension cannot have a wrapper
+207 | 
+208 |     func toggleFavorite(_ resultId: String) {
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:206:33: error: extensions must not contain stored properties
+204 |     // MARK: - Favorites/Starred Results
+205 | 
+206 |     @Published private(set) var favoriteResults: Set<String> = []
+    |                                 `- error: extensions must not contain stored properties
+207 | 
+208 |     func toggleFavorite(_ resultId: String) {
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Decodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Decodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Decodable' because '(min: Double, max: Double)' does not conform to 'Decodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Decodable.init:2:1: note: protocol requires initializer 'init(from:)' with type 'Decodable'
+1 | protocol Decodable {
+2 | init(from decoder: any Decoder) throws}
+  | `- note: protocol requires initializer 'init(from:)' with type 'Decodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Encodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Encodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Encodable' because '(min: Double, max: Double)' does not conform to 'Encodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Encodable.encode:2:6: note: protocol requires function 'encode(to:)' with type 'Encodable'
+1 | protocol Encodable {
+2 | func encode(to encoder: any Encoder) throws}
+  |      `- note: protocol requires function 'encode(to:)' with type 'Encodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:227:8: error: type 'SearchHistory' does not conform to protocol 'Decodable'
+225 | // MARK: - Search History Model
+226 | 
+227 | struct SearchHistory: Identifiable, Codable {
+    |        `- error: type 'SearchHistory' does not conform to protocol 'Decodable'
+228 |     let id: String = UUID().uuidString
+229 |     let query: String
+230 |     let stage: String?
+231 |     let scoreRange: (min: Double, max: Double)
+    |         `- note: cannot automatically synthesize 'Decodable' because '(min: Double, max: Double)' does not conform to 'Decodable'
+232 |     let timestamp: Date
+233 |     let resultCount: Int
+
+Swift.Decodable.init:2:1: note: protocol requires initializer 'init(from:)' with type 'Decodable'
+1 | protocol Decodable {
+2 | init(from decoder: any Decoder) throws}
+  | `- note: protocol requires initializer 'init(from:)' with type 'Decodable'
+3 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:25:23: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 23 |             resultCount: results.count
+ 24 |         )
+ 25 |         searchHistory.insert(entry, at: 0)
+    |                       `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 26 | 
+ 27 |         // Keep only last 20 searches
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:29:27: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 27 |         // Keep only last 20 searches
+ 28 |         if searchHistory.count > 20 {
+ 29 |             searchHistory.removeLast()
+    |                           `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 30 |         }
+ 31 |     }
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:35:23: error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 33 |     /// Clear search history.
+ 34 |     func clearSearchHistory() {
+ 35 |         searchHistory.removeAll()
+    |                       `- error: cannot use mutating member on immutable value: 'searchHistory' setter is inaccessible
+ 36 |     }
+ 37 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:44:15: error: 'performSearch' is inaccessible due to 'private' protection level
+ 42 |         scoreMin = history.scoreRange.min
+ 43 |         scoreMax = history.scoreRange.max
+ 44 |         await performSearch()
+    |               `- error: 'performSearch' is inaccessible due to 'private' protection level
+ 45 |     }
+ 46 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift:47:18: note: 'performSearch()' declared here
+ 45 |     // MARK: - Search
+ 46 | 
+ 47 |     private func performSearch() async {
+    |                  `- note: 'performSearch()' declared here
+ 48 |         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+ 49 |             results = []
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift:71:15: error: 'performSearch' is inaccessible due to 'private' protection level
+ 69 |         }
+ 70 | 
+ 71 |         await performSearch()
+    |               `- error: 'performSearch' is inaccessible due to 'private' protection level
+ 72 |     }
+ 73 | 
+
+/Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift:47:18: note: 'performSearch()' declared here
+ 45 |     // MARK: - Search
+ 46 | 
+ 47 |     private func performSearch() async {
+    |                  `- note: 'performSearch()' declared here
+ 48 |         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+ 49 |             results = []
+
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterCommandCentreViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterCommandCentreViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionViewModel+Extended.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterDecisionViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterDecisionViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterModels.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterModels.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineViewModel+Extended.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterPipelineViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterPipelineViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel+Extended.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterSearchViewModel+Extended.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterSearchViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterSearchViewModel.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Recruiter/RecruiterTabView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile RecruiterTabView.swift
+
+SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Persistence/ResumeCache.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ResumeCache.swift
+
+SwiftCompile normal arm64 Compiling\ ResumeTextInput.swift,\ ResumeUploadView.swift,\ ResumeUploadViewModel.swift,\ ReviewsView.swift,\ SessionManager.swift,\ SettingsView.swift,\ SignUpView.swift,\ SingpassAuthManager.swift,\ SpeechRecognizer.swift,\ String+Extensions.swift,\ SupplementaryInfoView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeTextInput.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/ReviewsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SessionManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Settings/SettingsView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/SignUpView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SingpassAuthManager.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/SpeechRecognizer.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/String+Extensions.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/SupplementaryInfoView.swift (in target 'TrueMatch' from project 'TrueMatch')
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeTextInput.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ResumeTextInput.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ResumeUploadView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/ResumeUploadViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ResumeUploadViewModel.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/ReviewsView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile ReviewsView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SessionManager.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SessionManager.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Settings/SettingsView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SettingsView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Onboarding/SignUpView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SignUpView.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Auth/SingpassAuthManager.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SingpassAuthManager.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Chat/SpeechRecognizer.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SpeechRecognizer.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Extensions/String+Extensions.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile String+Extensions.swift
+
+SwiftCompile normal arm64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/ResumeUpload/SupplementaryInfoView.swift (in target 'TrueMatch' from project 'TrueMatch')
+    cd /Users/modvader/Documents/codebase/truematchAI/ios
+    builtin-SwiftPerFileCompile SupplementaryInfoView.swift
+
+PruneExplicitPrecompiledModules /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/modvader/Library/Developer/Xcode/DerivedData/TrueMatch-arbsweriyggrzecguyqcfcodspvu/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/modvader/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal x86_64 Compiling\ APIClient.swift,\ APIEndpoints.swift,\ APIModels.swift,\ AdminConsoleViews.swift,\ AgentDashboardView.swift,\ AgentDashboardViewModel.swift,\ AppConfiguration.swift,\ AppDelegate.swift,\ AppState.swift,\ ApplicationTrackingViewModel.swift,\ AssessmentResultView.swift,\ AssessmentResultsViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIClient.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIEndpoints.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Core/Networking/APIModels.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Workspace/AdminConsoleViews.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Agent/AgentDashboardViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppConfiguration.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppDelegate.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/App/AppState.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Assessment/AssessmentResultView.swift /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+	SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/ApplicationTrackingViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+	SwiftCompile normal x86_64 /Users/modvader/Documents/codebase/truematchAI/ios/TrueMatch/Features/Candidate/AssessmentResultsViewModel.swift (in target 'TrueMatch' from project 'TrueMatch')
+	Building project TrueMatch with scheme TrueMatch and configuration Debug
+(4 failures)

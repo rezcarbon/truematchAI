@@ -155,23 +155,6 @@ final class CachedRecruiterData {
     }
 }
 
-// MARK: - API Requests
-
-struct RecordDecisionRequest: Codable {
-    let decision: String  // approve, reject, revisit
-    let feedback: String?
-    let timestamp: Date
-}
-
-struct SearchCandidatesRequest: Codable {
-    let query: String?
-    let stage: String?
-    let scoreMin: Double?
-    let scoreMax: Double?
-    let positionId: String?
-    let limit: Int = 50
-}
-
 // MARK: - API Responses
 
 struct RecruiterCommandCentreResponse: Codable {

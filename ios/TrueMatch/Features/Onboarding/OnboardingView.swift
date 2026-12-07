@@ -5,12 +5,6 @@
 
 import SwiftUI
 
-enum OnboardingScreen: Hashable {
-    case home
-    case login
-    case signup
-}
-
 struct OnboardingView: View {
     @State private var navigationPath: [OnboardingScreen] = []
 

@@ -52,7 +52,7 @@ struct GapAnalysisView: View {
             Text(title)
                 .font(theme.typography.chip)
                 .foregroundStyle(Color.tmTextTertiary)
-            FlowLayout(spacing: theme.spacing.xxs) {
+            GapAnalysisFlowLayout(spacing: theme.spacing.xxs) {
                 ForEach(keywords, id: \.self) { keyword in
                     TMBadge(text: keyword, kind: kind)
                 }
@@ -113,7 +113,7 @@ struct GapAnalysisView: View {
 
 // MARK: - Simple Flow Layout
 
-struct FlowLayout: Layout {
+struct GapAnalysisFlowLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

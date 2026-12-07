@@ -90,8 +90,9 @@ final class RecruiterCommandCentreViewModel: ObservableObject {
     private func loadFromCache() async {
         guard let context = modelContext else { return }
 
+        let now = Date()
         let descriptor = FetchDescriptor<CachedRecruiterData>(
-            predicate: #Predicate { $0.dataType == "tasks" && $0.expiresAt > Date() }
+            predicate: #Predicate { $0.dataType == "tasks" && $0.expiresAt > now }
         )
         if let cached = try? context.fetch(descriptor).first,
            let json = cached.jsonData?.data(using: .utf8),
@@ -101,7 +102,7 @@ final class RecruiterCommandCentreViewModel: ObservableObject {
 
         // Similar for other data types
         let posDescriptor = FetchDescriptor<CachedRecruiterData>(
-            predicate: #Predicate { $0.dataType == "positions" && $0.expiresAt > Date() }
+            predicate: #Predicate { $0.dataType == "positions" && $0.expiresAt > now }
         )
         if let cached = try? context.fetch(posDescriptor).first,
            let json = cached.jsonData?.data(using: .utf8),

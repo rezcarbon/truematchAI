@@ -60,13 +60,13 @@ final class JobRecommendationsViewModel: ObservableObject {
 
         do {
             let request = GetJobRecommendationsRequest(
-                candidateId: candidateId,
+                qualityThreshold: nil,
                 limit: pageSize,
                 offset: currentOffset
             )
 
             let response = try await api.request(
-                endpoint: .candidateJobRecommendations(request: request),
+                endpoint: .candidateJobRecommendations(candidateId: candidateId, request: request),
                 type: [JobRecommendation].self
             )
 
@@ -143,7 +143,8 @@ final class JobRecommendationsViewModel: ObservableObject {
 
     func updatePrivacyLevel(_ level: String) async {
         privacyLevel = level
-        let request = UpdatePrivacyPreferencesRequest(privacyLevel: level)
+        guard let privacyLevelEnum = PrivacyLevel(rawValue: level) else { return }
+        let request = UpdatePrivacyPreferencesRequest(privacyLevel: privacyLevelEnum, blockedCompanies: nil)
 
         do {
             try await api.requestVoid(endpoint: .updatePrivacyPreferences(request))
@@ -183,9 +184,9 @@ final class JobRecommendationsViewModel: ObservableObject {
 
         savedJobs.insert(jobId)
 
-        let request = SaveJobRequest(candidateId: candidateId, jobId: jobId, saved: true)
+        let request = SaveJobRequest(jobId: jobId, personalization: nil)
         do {
-            try await api.requestVoid(endpoint: .saveCandidateJob(request: request))
+            try await api.requestVoid(endpoint: .saveCandidateJob(candidateId: candidateId, jobId: jobId, request: request))
             TrueMatchLogger.log(.info, "JobRecommendations: saved job \(jobId)")
         } catch {
             TrueMatchLogger.log(.error, "JobRecommendations: save job failed: \(error)")
@@ -202,9 +203,9 @@ final class JobRecommendationsViewModel: ObservableObject {
 
         rejectedJobs.insert(jobId)
 
-        let request = RejectJobRequest(candidateId: candidateId, jobId: jobId)
+        let request = RejectJobRequest(jobId: jobId, reason: nil)
         do {
-            try await api.requestVoid(endpoint: .rejectCandidateJob(request: request))
+            try await api.requestVoid(endpoint: .rejectCandidateJob(candidateId: candidateId, jobId: jobId, request: request))
             TrueMatchLogger.log(.info, "JobRecommendations: rejected job \(jobId)")
         } catch {
             TrueMatchLogger.log(.error, "JobRecommendations: reject job failed: \(error)")

@@ -547,4 +547,37 @@ extension APIEndpoint {
             queryItems: queryItems.isEmpty ? nil : queryItems
         )
     }
+
+    // MARK: - Associate (Front-Door Chat)
+
+    static var associateSessions: APIEndpoint {
+        APIEndpoint(path: "front-door/sessions", method: .GET)
+    }
+
+    static func associateChat(sessionId: String, message: String) -> APIEndpoint {
+        struct Request: Encodable { let message: String }
+        return APIEndpoint(path: "front-door/chat/\(sessionId)", method: .POST, body: Request(message: message))
+    }
+
+    static var associatePendingActions: APIEndpoint {
+        APIEndpoint(path: "chat/actions/pending-actions", method: .GET)
+    }
+
+    static func associateApprove(actionId: String, payload: Encodable? = nil) -> APIEndpoint {
+        var items: [URLQueryItem] = [URLQueryItem(name: "action_id", value: actionId)]
+        return APIEndpoint(path: "chat/actions/approve", method: .POST, queryItems: items, body: payload)
+    }
+
+    static func associateReject(actionId: String, reason: String) -> APIEndpoint {
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "action_id", value: actionId),
+            URLQueryItem(name: "reason", value: reason)
+        ]
+        return APIEndpoint(path: "chat/actions/reject", method: .POST, queryItems: items)
+    }
+
+    static func associateEditReapprove(actionId: String, edits: Encodable) -> APIEndpoint {
+        var items: [URLQueryItem] = [URLQueryItem(name: "action_id", value: actionId)]
+        return APIEndpoint(path: "chat/actions/edit-and-reapprove", method: .POST, queryItems: items, body: edits)
+    }
 }

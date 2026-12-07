@@ -11,6 +11,64 @@ import SwiftUI
 
 @MainActor
 final class RecruiterDecisionViewModel: ObservableObject {
+    struct OfferPackage: Identifiable, Codable {
+        let id: String
+        let candidateId: String
+        let positionId: String
+        let salary: Double?
+        let benefits: [String]
+        let startDate: Date?
+        let notes: String?
+        let createdAt: Date
+
+        init(
+            candidateId: String,
+            positionId: String,
+            salary: Double? = nil,
+            benefits: [String] = [],
+            startDate: Date? = nil,
+            notes: String? = nil
+        ) {
+            self.id = UUID().uuidString
+            self.candidateId = candidateId
+            self.positionId = positionId
+            self.salary = salary
+            self.benefits = benefits
+            self.startDate = startDate
+            self.notes = notes
+            self.createdAt = Date()
+        }
+    }
+
+    struct DecisionHistoryEntry: Identifiable, Codable {
+        let id: String
+        let candidateId: String
+        let candidateName: String
+        let decision: String
+        let feedback: String?
+        let timestamp: Date
+        let positionId: String
+        let positionTitle: String
+
+        init(
+            candidateId: String,
+            candidateName: String,
+            decision: String,
+            feedback: String? = nil,
+            positionId: String,
+            positionTitle: String
+        ) {
+            self.id = UUID().uuidString
+            self.candidateId = candidateId
+            self.candidateName = candidateName
+            self.decision = decision
+            self.feedback = feedback
+            self.timestamp = Date()
+            self.positionId = positionId
+            self.positionTitle = positionTitle
+        }
+    }
+
     @Published var selectedCandidate: CandidateQueueItem?
     @Published var selectedDecision: DecisionRecord.Decision?
     @Published var feedbackText: String = ""
@@ -19,8 +77,11 @@ final class RecruiterDecisionViewModel: ObservableObject {
     @Published var isSubmitting = false
     @Published var isSuccessful = false
     @Published var errorMessage: String?
+    @Published var pendingOffers: [OfferPackage] = []
+    @Published var currentOffer: OfferPackage?
+    @Published var decisionHistory: [DecisionHistoryEntry] = []
 
-    private let api = APIClient.shared
+    let api = APIClient.shared
 
     // Decision templates
     let approvalTemplates = [
@@ -81,8 +142,7 @@ final class RecruiterDecisionViewModel: ObservableObject {
 
         let request = RecordDecisionRequest(
             decision: decision.rawValue,
-            feedback: feedbackText.trimmingCharacters(in: .whitespacesAndNewlines),
-            timestamp: .now
+            notes: feedbackText.trimmingCharacters(in: .whitespacesAndNewlines)
         )
 
         do {

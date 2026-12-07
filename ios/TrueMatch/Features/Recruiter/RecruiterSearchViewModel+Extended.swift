@@ -13,8 +13,6 @@ extension RecruiterSearchViewModel {
 
     // MARK: - Search History
 
-    @Published private(set) var searchHistory: [SearchHistory] = []
-
     /// Add to search history.
     func saveSearchHistory() {
         let entry = SearchHistory(
@@ -83,34 +81,6 @@ extension RecruiterSearchViewModel {
 
     // MARK: - Saved Searches
 
-    struct SavedSearch: Identifiable, Codable {
-        let id: String
-        let name: String
-        let query: String?
-        let stage: String?
-        let scoreMin: Double
-        let scoreMax: Double
-        let createdAt: Date
-
-        init(
-            name: String,
-            query: String? = nil,
-            stage: String? = nil,
-            scoreMin: Double = 0,
-            scoreMax: Double = 100
-        ) {
-            self.id = UUID().uuidString
-            self.name = name
-            self.query = query
-            self.stage = stage
-            self.scoreMin = scoreMin
-            self.scoreMax = scoreMax
-            self.createdAt = Date()
-        }
-    }
-
-    @Published private(set) var savedSearches: [SavedSearch] = []
-
     /// Save current search criteria.
     func saveCurrentSearch(as name: String) {
         let saved = SavedSearch(
@@ -139,16 +109,6 @@ extension RecruiterSearchViewModel {
 
     // MARK: - Result Sorting
 
-    enum SearchResultSortOption: String, CaseIterable {
-        case relevance = "Relevance"
-        case scoreHighToLow = "Score (High to Low)"
-        case scoreLowToHigh = "Score (Low to High)"
-        case matchPercentage = "Match %"
-        case recentlyAdded = "Recently Added"
-    }
-
-    @Published var sortOption: SearchResultSortOption = .relevance
-
     /// Sort results.
     func sortResults(_ option: SearchResultSortOption) {
         sortOption = option
@@ -168,10 +128,6 @@ extension RecruiterSearchViewModel {
     }
 
     // MARK: - Pagination
-
-    @Published private(set) var currentPage: Int = 1
-    @Published private(set) var hasMoreResults: Bool = false
-    private var searchCursor: String?
 
     /// Load next page of results.
     func loadMoreResults() async {
@@ -205,8 +161,6 @@ extension RecruiterSearchViewModel {
 
     // MARK: - Favorites/Starred Results
 
-    @Published private(set) var favoriteResults: Set<String> = []
-
     func toggleFavorite(_ resultId: String) {
         if favoriteResults.contains(resultId) {
             favoriteResults.remove(resultId)
@@ -226,13 +180,28 @@ extension RecruiterSearchViewModel {
 
 // MARK: - Search History Model
 
-struct SearchHistory: Identifiable, Codable {
-    let id: String = UUID().uuidString
+struct SearchHistory: Identifiable {
+    let id: String
     let query: String
     let stage: String?
     let scoreRange: (min: Double, max: Double)
     let timestamp: Date
     let resultCount: Int
+
+    init(
+        query: String,
+        stage: String? = nil,
+        scoreRange: (min: Double, max: Double),
+        timestamp: Date,
+        resultCount: Int
+    ) {
+        self.id = UUID().uuidString
+        self.query = query
+        self.stage = stage
+        self.scoreRange = scoreRange
+        self.timestamp = timestamp
+        self.resultCount = resultCount
+    }
 }
 
 // MARK: - Helper Extension
@@ -251,7 +220,7 @@ extension String {
 
             for j in 1...to.count {
                 let newValue = costs[j] + (from[i - 1] == to[j - 1] ? 0 : 1)
-                costs[j] = min(costs[j] + 1, newValue, lastValue + 1)
+                costs[j] = Swift.min(Swift.min(costs[j] + 1, newValue), lastValue + 1)
                 lastValue = newValue
             }
         }

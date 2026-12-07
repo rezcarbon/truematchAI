@@ -186,7 +186,6 @@ final class OfflineQueueLifecycleManager: NSObject, ObservableObject {
     }
 
     deinit {
-        pauseAutoSync()
         cancellables.removeAll()
     }
 }

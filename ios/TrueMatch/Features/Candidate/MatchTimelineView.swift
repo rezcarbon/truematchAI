@@ -47,14 +47,6 @@ struct MatchTimelineView: View {
     }
 }
 
-struct MatchTimelineEvent: Identifiable {
-    let id: String
-    let status: String
-    let message: String?
-    let timestamp: String
-    let emailSent: Bool
-}
-
 struct TimelineEventRow: View {
     let event: MatchTimelineEvent
     let isFirst: Bool

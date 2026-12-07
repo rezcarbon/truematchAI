@@ -21,7 +21,7 @@ final class SyncState {
     var failedCount: Int = 0
     var syncConflictCount: Int = 0
     var lastSyncError: String?
-    var networkQuality: NetworkQualityLevel = .unknown
+    var networkQuality: NetworkQualityLevel = NetworkQualityLevel.unknown
 
     init() {}
 
@@ -46,10 +46,10 @@ final class OfflineQueueItem {
     var createdAt: Date
     var enqueuedAt: Date
     var updatedAt: Date
-    var priority: QueuePriority = .normal
+    var priority: QueuePriority = OfflineQueueItem.QueuePriority.normal
     var retryCount: Int = 0
     var maxRetries: Int = 3
-    var status: QueueItemStatus = .pending
+    var status: QueueItemStatus = OfflineQueueItem.QueueItemStatus.pending
     var lastError: String?
     var lastErrorTimestamp: Date?
     var estimatedSizeBytes: Int = 0
@@ -140,7 +140,7 @@ final class SyncConflict {
     var resolvedVersion: String? // JSON snapshot after resolution
     var createdAt: Date
     var resolvedAt: Date?
-    var resolutionStrategy: ResolutionStrategy = .manual
+    var resolutionStrategy: ResolutionStrategy = SyncConflict.ResolutionStrategy.manual
 
     init(
         id: String = UUID().uuidString,
@@ -184,7 +184,7 @@ final class SyncConflict {
 final class BatchOperation {
     @Attribute(.unique) var id: String
     var operationType: String // assess_multiple, bulk_review, etc.
-    var status: BatchStatus = .pending
+    var status: BatchStatus = BatchOperation.BatchStatus.pending
     var createdAt: Date
     var startedAt: Date?
     var completedAt: Date?
@@ -300,7 +300,6 @@ final class OfflineQueueManagerExtended: ObservableObject {
     private func updateSyncState(_ update: (SyncState) -> Void, in context: ModelContext) {
         guard let syncState = syncState else { return }
         update(syncState)
-        syncState.updatedAt = .now
         try? context.save()
     }
 
@@ -380,12 +379,10 @@ final class OfflineQueueManagerExtended: ObservableObject {
 
         updateSyncState({ $0.isSyncing = true; $0.lastSyncTime = .now }, in: context)
 
+        let pending = OfflineQueueItem.QueueItemStatus.pending
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.status == .pending },
-            sortBy: [
-                SortDescriptor(\.priority.rawValue),
-                SortDescriptor(\.createdAt)
-            ]
+            predicate: #Predicate { $0.status == pending },
+            sortBy: [SortDescriptor(\.createdAt)]
         )
 
         guard let items = try? context.fetch(descriptor), !items.isEmpty else {
@@ -406,18 +403,18 @@ final class OfflineQueueManagerExtended: ObservableObject {
                 }
             }
 
-            item.status = .processing
+            item.status = OfflineQueueItem.QueueItemStatus.processing
             try? context.save()
 
             do {
                 try await processQueueItem(item)
-                item.status = .completed
+                item.status = OfflineQueueItem.QueueItemStatus.completed
                 try? context.save()
                 TrueMatchLogger.log(.info, "Offline item completed: \(item.id)")
             } catch {
                 item.incrementRetry()
                 item.lastError = error.localizedDescription
-                item.lastErrorTimestamp = .now
+                item.lastErrorTimestamp = Date.now
                 failedCount += 1
                 try? context.save()
 
@@ -478,8 +475,9 @@ final class OfflineQueueManagerExtended: ObservableObject {
     // MARK: - Retry Failed Items
 
     func retryFailed(in context: ModelContext) async {
+        let failed = OfflineQueueItem.QueueItemStatus.failed
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.status == .failed }
+            predicate: #Predicate { $0.status == failed }
         )
 
         guard let failedItems = try? context.fetch(descriptor), !failedItems.isEmpty else {
@@ -501,8 +499,9 @@ final class OfflineQueueManagerExtended: ObservableObject {
     // MARK: - Cleanup
 
     func removeCompleted(in context: ModelContext) {
+        let completed = OfflineQueueItem.QueueItemStatus.completed
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.status == .completed }
+            predicate: #Predicate { $0.status == completed }
         )
         if let completed = try? context.fetch(descriptor) {
             for item in completed {
@@ -515,10 +514,9 @@ final class OfflineQueueManagerExtended: ObservableObject {
 
     func removeExpired(olderThanDays: Int = 30, in context: ModelContext) {
         let cutoffDate = Date(timeIntervalSinceNow: -Double(olderThanDays * 86400))
-        let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.createdAt < cutoffDate && $0.status == .failed }
-        )
-        if let expired = try? context.fetch(descriptor) {
+        let descriptor = FetchDescriptor<OfflineQueueItem>()
+        if let allItems = try? context.fetch(descriptor) {
+            let expired = allItems.filter { $0.createdAt < cutoffDate && $0.status == .failed }
             for item in expired {
                 context.delete(item)
             }
@@ -551,15 +549,17 @@ final class OfflineQueueManagerExtended: ObservableObject {
     }
 
     func pendingCount(in context: ModelContext) -> Int {
+        let pending = OfflineQueueItem.QueueItemStatus.pending
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.status == .pending }
+            predicate: #Predicate { $0.status == pending }
         )
         return (try? context.fetchCount(descriptor)) ?? 0
     }
 
     func failedCount(in context: ModelContext) -> Int {
+        let failed = OfflineQueueItem.QueueItemStatus.failed
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { $0.status == .failed }
+            predicate: #Predicate { $0.status == failed }
         )
         return (try? context.fetchCount(descriptor)) ?? 0
     }
@@ -568,9 +568,11 @@ final class OfflineQueueManagerExtended: ObservableObject {
 
     private func checkDependencies(_ dependencies: [String], in context: ModelContext) -> Bool {
         let descriptor = FetchDescriptor<OfflineQueueItem>(
-            predicate: #Predicate { dependencies.contains($0.id) && $0.status != .completed }
+            predicate: #Predicate { $0.status != OfflineQueueItem.QueueItemStatus.completed }
         )
-        return (try? context.fetchCount(descriptor)) ?? 0 == 0
+        guard let items = try? context.fetch(descriptor) else { return true }
+        let incompleteWithDependencies = items.filter { dependencies.contains($0.id) }
+        return incompleteWithDependencies.isEmpty
     }
 
     private func processQueueItem(_ item: OfflineQueueItem) async throws {

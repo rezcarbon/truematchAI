@@ -99,7 +99,7 @@ struct PrivacySettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
 
-                                FlowLayout(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 8) {
                                     ForEach(blockedCompanies, id: \.self) { company in
                                         Text(company)
                                             .font(.caption)

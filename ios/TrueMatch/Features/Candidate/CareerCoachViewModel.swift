@@ -50,7 +50,8 @@ final class CareerCoachViewModel: ObservableObject {
         connectionStatus = .connecting
 
         let sessionId = "coach_\(candidateId)_\(UUID().uuidString)"
-        guard let url = URL(string: "\(AppConfiguration.API.wsBaseURL)/candidate/coach/\(sessionId)") else {
+        guard let wsBase = AppConfiguration.API.wsBase,
+              let url = URL(string: "\(wsBase)/candidate/coach/\(sessionId)") else {
             connectionStatus = .failed
             errorMessage = "Invalid WebSocket URL"
             return
@@ -107,10 +108,11 @@ final class CareerCoachViewModel: ObservableObject {
             messages.append(assistantMessage)
 
             // Send message via WebSocket
-            let sendData = try JSONEncoder().encode([
-                "type": "message",
-                "content": text
-            ] as [String: Any])
+            struct Message: Encodable {
+                let type: String
+                let content: String
+            }
+            let sendData = try JSONEncoder().encode(Message(type: "message", content: text))
 
             if let jsonString = String(data: sendData, encoding: .utf8) {
                 try await webSocket?.send(.string(jsonString))

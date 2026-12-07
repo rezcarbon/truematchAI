@@ -14,8 +14,16 @@ struct SkillDimension: Identifiable, Equatable {
     let id: String
     let label: String
     let value: Double // 0–100
-    let target: Double? = nil // Optional comparison value
-    let category: SkillCategory = .technical
+    let target: Double? // Optional comparison value
+    let category: SkillCategory
+
+    init(id: String, label: String, value: Double, target: Double? = nil, category: SkillCategory = .technical) {
+        self.id = id
+        self.label = label
+        self.value = value
+        self.target = target
+        self.category = category
+    }
 
     enum SkillCategory {
         case technical
@@ -201,13 +209,13 @@ struct TMSkillRadar: View {
         fillOpacity: Double,
         strokeWidth: CGFloat
     ) -> some View {
-        Canvas { context in
+        Canvas { context, _ in
             var path = Path()
 
             for (i, value) in values.enumerated() {
                 let angle = angleSlice * Double(i) - .pi / 2
                 let fraction = min(max(value / 100, 0), 1)
-                let radius = (size / 2) * fraction
+                let radius = (self.size / 2) * fraction
                 let point = CGPoint(
                     x: cos(angle) * radius,
                     y: sin(angle) * radius

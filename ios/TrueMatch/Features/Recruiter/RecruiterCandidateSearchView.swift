@@ -16,7 +16,7 @@ struct RecruiterCandidateSearchView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Search bar
-                SearchBar(text: $viewModel.searchText, theme: theme)
+                SearchBar(text: $viewModel.searchText)
                     .padding(theme.spacing.sm)
 
                 if viewModel.hasSearched {
@@ -313,7 +313,7 @@ private struct SearchResultCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                ScoreIndicator(score: result.score, theme: theme)
+                ScoreIndicator(score: result.score)
             }
 
             // Position

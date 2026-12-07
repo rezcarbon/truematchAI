@@ -111,8 +111,7 @@ struct PipelineStagesView: View {
                                     .font(theme.typography.caption)
                                     .foregroundColor(selectedStage == stage ? .white : .primary)
 
-                                let count = applicationsByStage[stage]?.count ?? 0
-                                Text("\(count)")
+                                Text("\(applicationsByStage[stage]?.count ?? 0)")
                                     .font(theme.typography.headline)
                                     .foregroundColor(selectedStage == stage ? .white : theme.colors.primary)
                             }

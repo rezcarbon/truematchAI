@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-enum OnboardingScreen {
+enum OnboardingScreen: Hashable {
     case home
     case login
     case signup

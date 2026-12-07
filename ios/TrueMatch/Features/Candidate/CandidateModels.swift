@@ -255,27 +255,6 @@ struct GetAssessmentRequest: Codable {
     let candidateId: String
 }
 
-struct GetJobRecommendationsRequest: Codable {
-    let candidateId: String
-    let limit: Int = 20
-    let offset: Int = 0
-}
-
-struct SaveJobRequest: Codable {
-    let candidateId: String
-    let jobId: String
-    let saved: Bool
-}
-
-struct RejectJobRequest: Codable {
-    let candidateId: String
-    let jobId: String
-}
-
-struct GetApplicationsRequest: Codable {
-    let candidateId: String
-}
-
 // MARK: - SwiftData Models
 
 @Model
