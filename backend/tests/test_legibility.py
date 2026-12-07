@@ -644,3 +644,20 @@ def test_tenure_analysis_empty_subject_guard():
     assert result["titled_years"] == 0.0
     assert result["functional_years"] == 0.0
     assert result["evidence"] == []
+
+
+def test_detect_less_than_years_in_title_role_slash():
+    """Detect: 'Less than 5 years of experience in a Sales Director title/role' → titled_years.
+
+    This exact phrasing was produced by the live profile builder in the
+    second live acceptance run (2026-12-08) and was missed by Pattern A.
+    """
+    profile = {
+        "disqualifiers": ["Less than 5 years of experience in a Sales Director title/role"],
+        "required_capabilities": [],
+    }
+    knockouts = detect_years_knockouts(profile)
+    assert len(knockouts) == 1
+    assert knockouts[0]["kind"] == "titled_years"
+    assert knockouts[0]["subject"] == "Sales Director"
+    assert knockouts[0]["years"] == 5.0

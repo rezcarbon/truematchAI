@@ -39,7 +39,7 @@ def detect_years_knockouts(profile: dict) -> list[dict]:
         # Pattern A: "X years of experience in a <Title> role"
         # (the form the profile builder itself produces for disqualifiers,
         # e.g. "Less than 5 years of experience in a Sales Director role")
-        match = re.search(r'(\d+)\+?\s+years\s+of\s+experience\s+in\s+an?\s+([^,\.;]+?)\s+role\b', text, re.IGNORECASE)
+        match = re.search(r'(\d+)\+?\s+years\s+of\s+experience\s+in\s+an?\s+([^,\.;]+?)(?:\s+title/role|\s+title|\s+role)\b', text, re.IGNORECASE)
         if match:
             years_str, subject = match.groups()
             subject = subject.strip()
