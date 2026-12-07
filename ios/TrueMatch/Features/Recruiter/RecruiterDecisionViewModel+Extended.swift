@@ -12,38 +12,6 @@ extension RecruiterDecisionViewModel {
 
     // MARK: - Offer Management
 
-    struct OfferPackage: Identifiable, Codable {
-        let id: String
-        let candidateId: String
-        let positionId: String
-        let salary: Double?
-        let benefits: [String]
-        let startDate: Date?
-        let notes: String?
-        let createdAt: Date
-
-        init(
-            candidateId: String,
-            positionId: String,
-            salary: Double? = nil,
-            benefits: [String] = [],
-            startDate: Date? = nil,
-            notes: String? = nil
-        ) {
-            self.id = UUID().uuidString
-            self.candidateId = candidateId
-            self.positionId = positionId
-            self.salary = salary
-            self.benefits = benefits
-            self.startDate = startDate
-            self.notes = notes
-            self.createdAt = Date()
-        }
-    }
-
-    @Published private(set) var pendingOffers: [OfferPackage] = []
-    @Published var currentOffer: OfferPackage?
-
     /// Create an offer package.
     func createOffer(
         salary: Double,
@@ -112,8 +80,7 @@ extension RecruiterDecisionViewModel {
             do {
                 let request = RecordDecisionRequest(
                     decision: decision.rawValue,
-                    feedback: feedback ?? "",
-                    timestamp: .now
+                    notes: feedback
                 )
                 try await api.requestVoid(
                     endpoint: .recruiterRecordDecision(candidateId: candidateId, request)
@@ -127,37 +94,6 @@ extension RecruiterDecisionViewModel {
     }
 
     // MARK: - Decision History
-
-    struct DecisionHistoryEntry: Identifiable, Codable {
-        let id: String
-        let candidateId: String
-        let candidateName: String
-        let decision: String
-        let feedback: String?
-        let timestamp: Date
-        let positionId: String
-        let positionTitle: String
-
-        init(
-            candidateId: String,
-            candidateName: String,
-            decision: String,
-            feedback: String? = nil,
-            positionId: String,
-            positionTitle: String
-        ) {
-            self.id = UUID().uuidString
-            self.candidateId = candidateId
-            self.candidateName = candidateName
-            self.decision = decision
-            self.feedback = feedback
-            self.timestamp = Date()
-            self.positionId = positionId
-            self.positionTitle = positionTitle
-        }
-    }
-
-    @Published private(set) var decisionHistory: [DecisionHistoryEntry] = []
 
     /// Get decisions made today.
     var decisionsToday: [DecisionHistoryEntry] {
@@ -259,24 +195,49 @@ extension RecruiterDecisionViewModel {
 
     /// Export decision history as JSON.
     func exportDecisionReport() -> Data? {
-        let report: [String: Any] = [
-            "generatedAt": Date(),
-            "totalDecisions": decisionHistory.count,
-            "stats": [
-                "approvals": decisionStats.approvals,
-                "rejections": decisionStats.rejections,
-                "revisits": decisionStats.revisits,
-                "approvalRate": approvalRate,
-                "rejectionRate": rejectionRate
-            ],
-            "decisions": decisionHistory.map { [
-                "candidateName": $0.candidateName,
-                "decision": $0.decision,
-                "feedback": $0.feedback ?? "",
-                "timestamp": $0.timestamp,
-                "position": $0.positionTitle
-            ] }
-        ]
+        struct Report: Encodable {
+            let generatedAt: Date
+            let totalDecisions: Int
+            let stats: Stats
+            let decisions: [Decision]
+
+            struct Stats: Encodable {
+                let approvals: Int
+                let rejections: Int
+                let revisits: Int
+                let approvalRate: Double
+                let rejectionRate: Double
+            }
+
+            struct Decision: Encodable {
+                let candidateName: String
+                let decision: String
+                let feedback: String
+                let timestamp: Date
+                let position: String
+            }
+        }
+
+        let report = Report(
+            generatedAt: Date(),
+            totalDecisions: decisionHistory.count,
+            stats: Report.Stats(
+                approvals: decisionStats.approvals,
+                rejections: decisionStats.rejections,
+                revisits: decisionStats.revisits,
+                approvalRate: approvalRate,
+                rejectionRate: rejectionRate
+            ),
+            decisions: decisionHistory.map { d in
+                Report.Decision(
+                    candidateName: d.candidateName,
+                    decision: d.decision,
+                    feedback: d.feedback ?? "",
+                    timestamp: d.timestamp,
+                    position: d.positionTitle
+                )
+            }
+        )
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

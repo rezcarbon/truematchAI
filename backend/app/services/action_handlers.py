@@ -14,21 +14,25 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from app.core.clock import utcnow
 from typing import Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
-from app.models.user import User
-from app.models.resume import Resume
-from app.models.position import Position
+from app.core.clock import utcnow
 from app.models.application import Application
-from app.models.interview import Interview
-from app.models.decision import Decision, DecisionOutcome
 from app.models.assessment import Assessment
+from app.models.candidate_pool_member import CandidatePoolMember
+from app.models.decision import Decision, DecisionOutcome
+from app.models.interview import Interview
+from app.models.learning_metrics import CognitiveState
+from app.models.position import Position
+from app.models.resume import Resume
+from app.models.user import User
+from app.models.winner_family_assessment import WinnerFamilyAssessment
+from app.services.outreach_action_handler import OutreachActionHandler as OutreachExecutor
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +55,8 @@ class UploadActionParams(BaseModel):
     job_title: Optional[str] = Field(None, max_length=255, description="For JD uploads")
     jd_text: Optional[str] = Field(None, max_length=10000, description="For JD uploads")
 
-    @validator("filename")
+    @field_validator("filename", mode="after")
+    @classmethod
     def validate_filename(cls, v):
         """Validate filename doesn't contain path traversal."""
         if ".." in v or "/" in v or "\\" in v:
@@ -70,7 +75,8 @@ class AnalyzeActionParams(BaseModel):
         description="Must be: cv_analysis or jd_analysis",
     )
 
-    @validator("resume_id", "position_id", pre=True)
+    @field_validator("resume_id", "position_id", mode="before")
+    @classmethod
     def validate_uuid(cls, v):
         """Validate UUID format."""
         if v is None:
@@ -85,19 +91,28 @@ class AnalyzeActionParams(BaseModel):
 class RankActionParams(BaseModel):
     """Validated parameters for ranking actions."""
 
-    position_id: str = Field(..., description="Position UUID")
-    candidate_ids: list[str] = Field(
-        ..., min_items=1, max_items=100, description="Candidate UUIDs (1-100)"
+    position_id: Optional[str] = Field(None, description="Position UUID (optional for profile-based ranking)")
+    candidate_ids: Optional[list[str]] = Field(
+        None, min_length=1, max_length=100, description="Candidate UUIDs (1-100, optional for profile-based ranking)"
     )
     criteria: str = Field(
         "skill_match",
         pattern="^(skill_match|experience|availability|overall)$",
         description="Ranking criteria",
     )
+    capability_profile: Optional[dict] = Field(
+        None, description="Capability profile dict for profile-based ranking (alternative to position_id)"
+    )
+    ranking_criteria: Optional[str] = Field(
+        None, description="Custom ranking criteria description for profile-based ranking"
+    )
 
-    @validator("position_id", "candidate_ids", pre=True)
+    @field_validator("position_id", "candidate_ids", mode="before")
+    @classmethod
     def validate_uuids(cls, v):
         """Validate UUID formats."""
+        if v is None:
+            return v
         if isinstance(v, list):
             for item in v:
                 try:
@@ -109,6 +124,30 @@ class RankActionParams(BaseModel):
                 uuid.UUID(v)
             except ValueError:
                 raise ValueError(f"Invalid UUID format: {v}")
+        return v
+
+    @field_validator("capability_profile", mode="after")
+    @classmethod
+    def validate_params(cls, v, info):
+        """Validate ranking mode: either position_id OR capability_profile required."""
+        position_id = info.data.get("position_id")
+
+        # Must provide exactly one of: position_id or capability_profile
+        if position_id and v:
+            raise ValueError(
+                "Cannot provide both position_id and capability_profile"
+            )
+        if not position_id and not v:
+            raise ValueError(
+                "Must provide either position_id or capability_profile"
+            )
+
+        # Position-based ranking requires candidate_ids
+        if position_id and not info.data.get("candidate_ids"):
+            raise ValueError(
+                "position_id requires candidate_ids"
+            )
+
         return v
 
 
@@ -125,7 +164,8 @@ class ScheduleActionParams(BaseModel):
     duration_minutes: int = Field(30, ge=15, le=480, description="Interview duration 15-480 min")
     location: Optional[str] = Field(None, max_length=255, description="Interview location/link")
 
-    @validator("application_id", pre=True)
+    @field_validator("application_id", mode="before")
+    @classmethod
     def validate_uuid(cls, v):
         """Validate UUID format."""
         try:
@@ -134,7 +174,8 @@ class ScheduleActionParams(BaseModel):
         except ValueError:
             raise ValueError(f"Invalid UUID format: {v}")
 
-    @validator("scheduled_time", pre=True)
+    @field_validator("scheduled_time", mode="before")
+    @classmethod
     def validate_datetime(cls, v):
         """Validate ISO8601 datetime."""
         try:
@@ -157,7 +198,8 @@ class ApproveActionParams(BaseModel):
     )
     reasoning: Optional[str] = Field(None, max_length=2000, description="Decision reasoning")
 
-    @validator("application_id", "assessment_id", "position_id", pre=True)
+    @field_validator("application_id", "assessment_id", "position_id", mode="before")
+    @classmethod
     def validate_uuids(cls, v):
         """Validate UUID format."""
         try:
@@ -179,6 +221,34 @@ class SendActionParams(BaseModel):
     context: dict = Field(
         default_factory=dict, description="Message context (candidate, position, etc)"
     )
+
+
+class RescueScanActionParams(BaseModel):
+    """Validated parameters for rescue scan actions (E-4)."""
+
+    capability_profile: dict = Field(
+        ..., description="Job capability profile (same as used in ranking)"
+    )
+    pool_selector: Optional[dict] = Field(
+        None,
+        description='Pool selector e.g., {"type": "tenant_pool"} or {"type": "resume_ids", "ids": [...]}',
+    )
+    shortlist_size: int = Field(
+        5, ge=1, le=20, description="Shortlist cutoff size (default 5)"
+    )
+    threshold: float = Field(
+        0.75, ge=0.0, le=1.0, description="Winner overall score threshold for rescue (default 0.75)"
+    )
+
+    @field_validator("capability_profile", mode="after")
+    @classmethod
+    def validate_capability_profile(cls, v):
+        """Validate capability_profile is a dict."""
+        if not isinstance(v, dict):
+            raise ValueError("capability_profile must be a dict")
+        if not v:
+            raise ValueError("capability_profile cannot be empty")
+        return v
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -463,6 +533,7 @@ class RankActionHandler(ActionHandler):
     """Handle candidate ranking actions.
 
     Validates position exists and calculates real scores.
+    Supports both position-based ranking and capability-profile-based ranking.
     """
 
     @staticmethod
@@ -485,100 +556,72 @@ class RankActionHandler(ActionHandler):
                 action["result"] = {"error": f"Validation error: {str(e)}"}
                 return action
 
-            #  Verify position exists
-            position = await db.get(Position, uuid.UUID(params.position_id))
-            if not position:
-                raise ValueError(f"Position {params.position_id} not found")
-
-            # Score each candidate with REAL signal: prefer an existing
-            # completed assessment's capability score for this position;
-            # otherwise compute the deterministic semantic match of the
-            # candidate's resume against the position JD (no LLM required).
             from app.engines import semantic_match
+            from app.engines.matching import matcher
 
-            jd_text = position.description or ""
-            scored = []
-            for candidate_id in params.candidate_ids:
-                try:
-                    cid = uuid.UUID(candidate_id)
-                except Exception:
-                    continue
+            # Determine ranking mode: position-based or profile-based
+            pool_mode = "global_fallback"
+            if params.capability_profile:
+                # Profile-based ranking mode
+                scored, pool_mode = await RankActionHandler._rank_by_profile(
+                    db=db,
+                    user_id=user.id,
+                    capability_profile=params.capability_profile,
+                    candidate_ids=params.candidate_ids,
+                    criteria=params.criteria,
+                )
+            else:
+                # Position-based ranking mode (existing behavior)
+                position = await db.get(Position, uuid.UUID(params.position_id))
+                if not position:
+                    raise ValueError(f"Position {params.position_id} not found")
 
-                # A candidate_id may be a resume id or a user id — resolve a resume.
-                resume = await db.get(Resume, cid)
-                if resume is None:
-                    resume = (
-                        await db.scalars(
-                            select(Resume)
-                            .where(Resume.user_id == cid)
-                            .order_by(Resume.created_at.desc())
-                        )
-                    ).first()
-                if resume is None:
-                    # No resume on file — keep the candidate visible at the
-                    # bottom of the ranking instead of silently dropping them.
-                    scored.append({
-                        "candidate_id": candidate_id,
-                        "resume_id": None,
-                        "score": 0,
-                        "criteria": params.criteria,
-                        "score_source": "no_resume",
-                        "confidence": "low",
-                    })
-                    continue
-
-                score: int
-                source: str
-                existing = (
-                    await db.scalars(
-                        select(Assessment)
-                        .where(
-                            Assessment.resume_id == resume.id,
-                            Assessment.position_id == position.id,
-                            Assessment.capability_score.is_not(None),
-                        )
-                        .order_by(Assessment.created_at.desc())
-                    )
-                ).first()
-                if existing is not None and existing.capability_score is not None:
-                    score = int(existing.capability_score)
-                    source = "capability_assessment"
-                else:
-                    resume_text = (resume.supplementary or {}).get("extracted_text", "")
-                    sem = semantic_match.semantic_score(resume_text, jd_text)
-                    score = int(sem.get("score", 0))
-                    source = sem.get("method", "semantic")
-
-                scored.append({
-                    "candidate_id": candidate_id,
-                    "resume_id": str(resume.id),
-                    "score": score,
-                    "criteria": params.criteria,
-                    "score_source": source,
-                    "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
-                })
+                scored = await RankActionHandler._rank_by_position(
+                    db=db,
+                    position=position,
+                    candidate_ids=params.candidate_ids,
+                    criteria=params.criteria,
+                )
 
             # Rank by the real score (descending).
             scored.sort(key=lambda r: r["score"], reverse=True)
             rankings = [{**r, "rank": i + 1} for i, r in enumerate(scored)]
 
+            # Legibility: Add knockout audit if profile-based ranking
+            knockout_audit = None
+            if params.capability_profile:
+                try:
+                    from app.engines.legibility import summarise_knockout_audit
+                    knockout_audit = summarise_knockout_audit(params.capability_profile, rankings)
+                except Exception as e:
+                    logger.warning(
+                        f"Knockout audit failed: {e}",
+                        extra={"action_id": action.get("id")},
+                    )
+
             action["status"] = "completed"
             action["result"] = {
                 "ranking_id": str(uuid.uuid4()),
                 "position_id": params.position_id,
-                "total_candidates": len(params.candidate_ids),
+                "total_candidates": len(params.candidate_ids or []),
                 "scored_candidates": len(rankings),
+                "pool_mode": pool_mode,
                 "rankings": rankings[:10],
                 "ranked_at": utcnow().isoformat(),
             }
+
+            # Add knockout_audit if present
+            if knockout_audit:
+                action["result"]["knockout_audit"] = knockout_audit
 
             logger.info(
                 "Candidate ranking completed",
                 extra={
                     "action_id": action.get("id"),
                     "position_id": params.position_id,
-                    "count": len(params.candidate_ids),
+                    "count": len(params.candidate_ids or []),
                     "user_id": str(user.id),
+                    "mode": "position" if params.position_id else "profile",
                 },
             )
 
@@ -594,6 +637,770 @@ class RankActionHandler(ActionHandler):
         except Exception as e:
             logger.error(
                 f"Rank action failed: {e}",
+                extra={
+                    "action_id": action.get("id"),
+                    "user_id": str(user.id),
+                    "error_type": type(e).__name__,
+                },
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+
+        return action
+
+    @staticmethod
+    async def _rank_by_position(
+        db: AsyncSession,
+        position: Position,
+        candidate_ids: list[str],
+        criteria: str,
+    ) -> list[dict]:
+        """Rank candidates against a position (existing behavior, unchanged)."""
+        from app.engines import semantic_match
+
+        jd_text = position.description or ""
+        scored = []
+        for candidate_id in candidate_ids:
+            try:
+                cid = uuid.UUID(candidate_id)
+            except Exception:
+                continue
+
+            resume = await db.get(Resume, cid)
+            if resume is None:
+                resume = (
+                    await db.scalars(
+                        select(Resume)
+                        .where(Resume.user_id == cid)
+                        .order_by(Resume.created_at.desc())
+                    )
+                ).first()
+            if resume is None:
+                scored.append({
+                    "candidate_id": candidate_id,
+                    "resume_id": None,
+                    "score": 0,
+                    "criteria": criteria,
+                    "score_source": "no_resume",
+                    "confidence": "low",
+                })
+                continue
+
+            score: int
+            source: str
+            existing = (
+                await db.scalars(
+                    select(Assessment)
+                    .where(
+                        Assessment.resume_id == resume.id,
+                        Assessment.position_id == position.id,
+                        Assessment.capability_score.is_not(None),
+                    )
+                    .order_by(Assessment.created_at.desc())
+                )
+            ).first()
+            if existing is not None and existing.capability_score is not None:
+                score = int(existing.capability_score)
+                source = "capability_assessment"
+            else:
+                resume_text = (resume.supplementary or {}).get("extracted_text", "")
+                sem = semantic_match.semantic_score(resume_text, jd_text)
+                score = int(sem.get("score", 0))
+                source = sem.get("method", "semantic")
+
+            scored.append({
+                "candidate_id": candidate_id,
+                "resume_id": str(resume.id),
+                "score": score,
+                "criteria": criteria,
+                "score_source": source,
+                "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
+            })
+
+        return scored
+
+    @staticmethod
+    async def _rank_by_profile(
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        capability_profile: dict,
+        candidate_ids: Optional[list[str]],
+        criteria: str,
+    ) -> tuple[list[dict], str]:
+        """
+        Rank candidates against a capability profile using semantic matching.
+        E-2: Adds criterion_evaluations per candidate and disqualifier checking.
+        """
+        from app.engines import semantic_match
+        from app.engines.matching import matcher
+
+        # Convert profile to pseudo-JD text for matching
+        profile_text = RankActionHandler._profile_to_jd_text(capability_profile)
+
+        # Initialize pool_mode (may be updated below)
+        pool_mode = "global_fallback"
+
+        # Determine candidate list: use provided IDs or fetch tenant pool
+        if candidate_ids:
+            resumes_to_score = []
+            for candidate_id in candidate_ids:
+                try:
+                    cid = uuid.UUID(candidate_id)
+                    resume = await db.get(Resume, cid)
+                    if resume is None:
+                        resume = (
+                            await db.scalars(
+                                select(Resume)
+                                .where(Resume.user_id == cid)
+                                .order_by(Resume.created_at.desc())
+                            )
+                        ).first()
+                    if resume:
+                        resumes_to_score.append(resume)
+                except Exception:
+                    pass
+        else:
+            # Fetch tenant's candidate pool (cap 100)
+            recruiter_user = await db.get(User, user_id)
+
+            if recruiter_user and recruiter_user.company_id:
+                # Check if company has pool members
+                pool_members_count = (
+                    await db.scalars(
+                        select(CandidatePoolMember).where(
+                            CandidatePoolMember.company_id == recruiter_user.company_id
+                        )
+                    )
+                ).first()
+
+                if pool_members_count is not None:
+                    # Fetch resumes for pool members (scoped to this company)
+                    resumes_to_score = (
+                        await db.scalars(
+                            select(Resume)
+                            .join(User, Resume.user_id == User.id)
+                            .join(CandidatePoolMember,
+                                  (CandidatePoolMember.candidate_user_id == User.id) &
+                                  (CandidatePoolMember.company_id == recruiter_user.company_id))
+                            .order_by(Resume.created_at.desc())
+                            .limit(100)
+                        )
+                    ).all()
+                    pool_mode = "company_pool"
+                else:
+                    # No pool members; fall back to global fetch
+                    resumes_to_score = (
+                        await db.scalars(
+                            select(Resume)
+                            .order_by(Resume.created_at.desc())
+                            .limit(100)
+                        )
+                    ).all()
+            else:
+                # No company_id; fall back to global fetch
+                resumes_to_score = (
+                    await db.scalars(
+                        select(Resume)
+                        .order_by(Resume.created_at.desc())
+                        .limit(100)
+                    )
+                ).all()
+
+        scored = []
+        m = matcher.EnhancedMatcher()
+
+        for resume in resumes_to_score:
+            try:
+                resume_text = (resume.supplementary or {}).get("extracted_text", "")
+                if not resume_text:
+                    scored.append({
+                        "candidate_id": str(resume.user_id),
+                        "resume_id": str(resume.id),
+                        "score": 0,
+                        "criteria": criteria,
+                        "score_source": "no_resume_text",
+                        "confidence": "low",
+                        "criterion_evaluations": [],
+                    })
+                    continue
+
+                # Score using semantic matching and enhanced matcher
+                sem = semantic_match.semantic_score(resume_text, profile_text)
+                score = int(sem.get("score", 0))
+
+                # Create candidate profile for matcher
+                candidate_profile = {
+                    "resume_text": resume_text,
+                    "skills": [],
+                    "experience_years": 0,
+                    "current_title": "",
+                }
+
+                # Get match result for more detailed scoring
+                match_result = m.match_with_components(
+                    candidate_profile=candidate_profile,
+                    job_description=profile_text,
+                    role_level=capability_profile.get("seniority"),
+                )
+
+                # Use overall_score from match result
+                score = int(match_result.overall_score)
+
+                # E-2: Build criterion_evaluations from required + nice-to-have capabilities
+                criterion_evaluations = RankActionHandler._evaluate_criteria(
+                    capability_profile=capability_profile,
+                    resume_text=resume_text,
+                    matched_concepts=match_result.matched_concepts,
+                    missing_concepts=match_result.missing_concepts,
+                    skills_aligned=match_result.skills_aligned,
+                    skills_missing=match_result.skills_missing,
+                )
+
+                # E-2: Check for disqualifiers
+                disqualified = False
+                disqualify_reason = None
+                if capability_profile.get("disqualifiers"):
+                    disqualified, disqualify_reason = RankActionHandler._check_disqualifiers(
+                        capability_profile=capability_profile,
+                        resume_text=resume_text,
+                    )
+
+                # E-3: Extract and verify claims, compute winner signals
+                winner_signals = None
+                risk_flags = []
+                try:
+                    from app.engines.winner_extraction import extract_claims, compute_winner_signals
+
+                    # STEP 4: Load decision weights from CognitiveState (or use defaults)
+                    decision_weights = None
+                    try:
+                        stmt = select(CognitiveState).where(CognitiveState.agent_type == "system")
+                        result = await db.execute(stmt)
+                        cognitive_state = result.scalar_one_or_none()
+                        if cognitive_state and cognitive_state.decision_weights:
+                            decision_weights = cognitive_state.decision_weights
+                    except Exception as weight_load_err:
+                        logger.warning(
+                            f"Failed to load decision weights from CognitiveState: {weight_load_err}. Using defaults."
+                        )
+
+                    claims = extract_claims(resume_text)
+                    winner_signals = compute_winner_signals(
+                        candidate_profile={
+                            "resume_text": resume_text,
+                            "skills": match_result.skills_aligned,
+                            "experience_years": 0,
+                        },
+                        resume_text=resume_text,
+                        claims=claims,
+                        capability_profile=capability_profile,
+                        decision_weights=decision_weights,
+                    )
+
+                    # Blend semantic score with E-3 winner signals (30/70 weight favoring E-3)
+                    winner_score = sum(winner_signals["signal_family_scores"].values()) / 5 * 100
+                    score = int((score * 0.3) + (winner_score * 0.7))  # 30/70 blend
+
+                    risk_flags = winner_signals.get("risk_flags", [])
+
+                    # STEP 1: Record winner family assessments for outcome calibration
+                    try:
+                        signal_family_scores = winner_signals.get("signal_family_scores", {})
+                        assessment_record = WinnerFamilyAssessment(
+                            candidate_id=resume.user_id,
+                            resume_id=resume.id,
+                            delivered_outcomes_score=signal_family_scores.get("delivered_outcomes"),
+                            trajectory_score=signal_family_scores.get("trajectory"),
+                            ownership_under_adversity_score=signal_family_scores.get("ownership_under_adversity"),
+                            learning_velocity_score=signal_family_scores.get("learning_velocity"),
+                            consistency_score=signal_family_scores.get("consistency"),
+                            overall_score=float(score),
+                            risk_flags={"risk_flags": risk_flags} if risk_flags else None,
+                            recorded_at=utcnow(),
+                        )
+                        db.add(assessment_record)
+                        await db.flush()
+                    except Exception as record_err:
+                        logger.warning(
+                            f"Failed to record family assessment for candidate {resume.user_id}: {record_err}",
+                            extra={"candidate_id": str(resume.user_id), "resume_id": str(resume.id)},
+                        )
+                        # Continue anyway - recording failures must never block ranking
+
+                    # Legibility: translation sheet and knockout exposure (degrade like E-3)
+                    translation_sheet = None
+                    knockout_exposure = []
+                    try:
+                        from app.engines.legibility import build_translation_sheet, tenure_analysis, detect_years_knockouts
+
+                        translation_sheet = build_translation_sheet(
+                            resume_text=resume_text,
+                            claims=claims,
+                            capability_profile=capability_profile,
+                        )
+
+                        # Compute knockout exposure
+                        knockouts = detect_years_knockouts(capability_profile)
+                        for knockout in knockouts:
+                            subject = knockout.get("subject")
+                            if subject:
+                                tenure = tenure_analysis(resume_text, subject)
+                                titled_years = tenure.get("titled_years", 0)
+                                functional_years = tenure.get("functional_years", 0)
+                                would_eliminate = titled_years < knockout["years"] <= functional_years
+                                knockout_exposure.append({
+                                    "raw": knockout["raw"],
+                                    "kind": knockout["kind"],
+                                    "years": knockout["years"],
+                                    "subject": subject,
+                                    "titled_years": titled_years,
+                                    "functional_years": functional_years,
+                                    "would_eliminate": would_eliminate,
+                                })
+                    except Exception as legibility_err:
+                        logger.warning(
+                            f"Legibility computation failed for {resume.id}: {legibility_err}",
+                            extra={"resume_id": str(resume.id)},
+                        )
+                        # Continue anyway - legibility failures must never block ranking
+
+                except Exception as e:
+                    logger.warning(
+                        f"Winner signal extraction failed for {resume.id}: {e}",
+                        extra={"resume_id": str(resume.id)},
+                    )
+
+                result = {
+                    "candidate_id": str(resume.user_id),
+                    "resume_id": str(resume.id),
+                    "score": score,
+                    "criteria": criteria,
+                    "score_source": "profile_match",
+                    "confidence": "high" if score > 70 else "medium" if score > 50 else "low",
+                    "match_type": match_result.match_type.value,
+                    "criterion_evaluations": criterion_evaluations,
+                }
+
+                # E-2: Add disqualifier info (flag but never drop candidate)
+                if disqualified:
+                    result["disqualified"] = True
+                    result["disqualify_reason"] = disqualify_reason
+
+                # E-3: Add winner signals and risk flags
+                if winner_signals:
+                    result["winner_signals"] = winner_signals
+                if risk_flags:
+                    result["risk_flags"] = risk_flags
+
+                # Legibility: Add translation sheet and knockout exposure
+                if translation_sheet:
+                    result["translation_sheet"] = translation_sheet
+                if knockout_exposure:
+                    result["knockout_exposure"] = knockout_exposure
+
+                scored.append(result)
+
+            except Exception as e:
+                logger.warning(
+                    f"Error scoring resume {resume.id}: {e}",
+                    extra={"resume_id": str(resume.id)},
+                )
+                scored.append({
+                    "candidate_id": str(resume.user_id),
+                    "resume_id": str(resume.id),
+                    "score": 0,
+                    "criteria": criteria,
+                    "score_source": "error",
+                    "confidence": "low",
+                    "criterion_evaluations": [],
+                })
+
+        return scored, pool_mode
+
+    @staticmethod
+    def _profile_to_jd_text(profile: dict) -> str:
+        """Convert a capability profile dict to pseudo-JD text for matching."""
+        parts = []
+
+        if profile.get("title"):
+            parts.append(f"Position: {profile['title']}")
+
+        if profile.get("seniority"):
+            parts.append(f"Seniority Level: {profile['seniority']}")
+
+        if profile.get("responsibilities"):
+            parts.append("Responsibilities:")
+            if isinstance(profile["responsibilities"], list):
+                parts.extend(f"  - {r}" for r in profile["responsibilities"])
+            else:
+                parts.append(f"  {profile['responsibilities']}")
+
+        if profile.get("required_skills"):
+            parts.append("Required Skills:")
+            if isinstance(profile["required_skills"], list):
+                parts.extend(f"  - {s}" for s in profile["required_skills"])
+            else:
+                parts.append(f"  {profile['required_skills']}")
+
+        if profile.get("preferred_skills"):
+            parts.append("Preferred Skills:")
+            if isinstance(profile["preferred_skills"], list):
+                parts.extend(f"  - {s}" for s in profile["preferred_skills"])
+            else:
+                parts.append(f"  {profile['preferred_skills']}")
+
+        if profile.get("experience_years"):
+            parts.append(f"Years of Experience: {profile['experience_years']}")
+
+        if profile.get("domain"):
+            parts.append(f"Domain: {profile['domain']}")
+
+        if profile.get("team_context"):
+            parts.append(f"Team Context: {profile['team_context']}")
+
+        return "\n".join(parts) if parts else "Job opening"
+
+    @staticmethod
+    def _evaluate_criteria(
+        capability_profile: dict,
+        resume_text: str,
+        matched_concepts: list[str],
+        missing_concepts: list[str],
+        skills_aligned: list,
+        skills_missing: list,
+    ) -> list[dict]:
+        """
+        E-2: Build criterion_evaluations for required and nice-to-have capabilities.
+        Each evaluation includes status (met/partial/not_met/unknown) and evidence.
+        """
+        evaluations = []
+        resume_text_lower = resume_text.lower()
+
+        # Evaluate required capabilities
+        for req_cap in capability_profile.get("required_capabilities", []):
+            status = "unknown"
+            evidence = ""
+
+            # Check if mentioned in matched_concepts
+            if any(req_cap.lower() in concept.lower() for concept in matched_concepts):
+                status = "met"
+                evidence = f"Found in resume: {req_cap} mentioned among key concepts"
+            # Check if explicitly in skills_aligned
+            elif any(req_cap.lower() in str(skill).lower() for skill in (skills_aligned or [])):
+                status = "met"
+                evidence = f"Matched skill: {req_cap}"
+            # Check if mentioned in resume text
+            elif req_cap.lower() in resume_text_lower:
+                status = "partial"
+                evidence = f"Mentioned in resume: {req_cap}"
+            else:
+                status = "not_met"
+                evidence = ""
+
+            evaluations.append({
+                "criterion": req_cap,
+                "category": "required",
+                "status": status,
+                "evidence": evidence,
+            })
+
+        # Evaluate nice-to-have capabilities (from either field for backward compat)
+        nice_to_have = capability_profile.get("nice_to_have_capabilities", []) or capability_profile.get("preferred_capabilities", [])
+        for nice_cap in nice_to_have:
+            status = "unknown"
+            evidence = ""
+
+            # Check if mentioned in matched_concepts
+            if any(nice_cap.lower() in concept.lower() for concept in matched_concepts):
+                status = "met"
+                evidence = f"Found in resume: {nice_cap} mentioned among key concepts"
+            # Check if explicitly in skills_aligned
+            elif any(nice_cap.lower() in str(skill).lower() for skill in (skills_aligned or [])):
+                status = "met"
+                evidence = f"Matched skill: {nice_cap}"
+            # Check if mentioned in resume text
+            elif nice_cap.lower() in resume_text_lower:
+                status = "partial"
+                evidence = f"Mentioned in resume: {nice_cap}"
+            else:
+                status = "not_met"
+                evidence = ""
+
+            evaluations.append({
+                "criterion": nice_cap,
+                "category": "nice_to_have",
+                "status": status,
+                "evidence": evidence,
+            })
+
+        return evaluations
+
+    @staticmethod
+    def _check_disqualifiers(
+        capability_profile: dict,
+        resume_text: str,
+    ) -> tuple[bool, Optional[str]]:
+        """
+        E-2: Check if resume matches any disqualifiers.
+        Returns (disqualified: bool, reason: Optional[str]).
+        Never drops candidate; just flags for human review.
+        """
+        disqualifiers = capability_profile.get("disqualifiers", [])
+        resume_text_lower = resume_text.lower()
+
+        for disq in disqualifiers:
+            # Simple substring matching for disqualifier detection
+            # Examples: "no enterprise experience", "must work on-site", etc.
+            disq_lower = disq.lower()
+
+            # Check for explicit absence patterns (e.g., "no X" or "cannot have X")
+            if disq_lower.startswith("no "):
+                absence_term = disq_lower[3:].strip()
+                if absence_term not in resume_text_lower:
+                    # Candidate lacks what they should NOT have = good
+                    continue
+                else:
+                    return True, f"Resume mentions '{absence_term}' which contradicts disqualifier: '{disq}'"
+
+            # Check for explicit presence patterns
+            elif any(term in disq_lower for term in ["must", "required", "only", "cannot"]):
+                # For requirements in disqualifier (e.g., "must work on-site")
+                # check if explicitly NOT mentioned in resume
+                # This is a heuristic; in production would use LLM if available
+                if disq_lower not in resume_text_lower and "flexible" not in resume_text_lower:
+                    return True, f"Disqualifier condition not met: '{disq}' (review needed)"
+            else:
+                # Generic disqualifier check
+                if disq_lower in resume_text_lower:
+                    return True, f"Resume contains disqualifying phrase: '{disq}'"
+
+        return False, None
+
+    @staticmethod
+    async def rescue_scan(
+        db: AsyncSession,
+        user_id: uuid.UUID,
+        capability_profile: dict,
+        pool_selector: Optional[dict] = None,
+        shortlist_size: int = 5,
+        threshold: float = 0.75,
+    ) -> dict:
+        """Scan candidates for rescue: those who scored below shortlist cut but have winner signals >= threshold.
+
+        Returns: {scanned, shortlist_size, threshold, rescued: [...]}
+        """
+        from app.engines.winner_extraction import extract_claims, compute_winner_signals
+
+        # Phase 1: Run standard ranking on full pool
+        all_ranked, pool_mode = await RankActionHandler._rank_by_profile(
+            db=db,
+            user_id=user_id,
+            capability_profile=capability_profile,
+            candidate_ids=None,  # Fetch all
+            criteria="overall",
+        )
+
+        # Sort by score descending
+        all_ranked.sort(key=lambda r: r.get("score", 0), reverse=True)
+
+        scanned = len(all_ranked)
+        shortlist = all_ranked[:shortlist_size]
+        shortlist_ids = {r["resume_id"] for r in shortlist}
+
+        # Phase 2: Extract winner signals for candidates below shortlist cut
+        rescued = []
+        for ranked_entry in all_ranked[shortlist_size:]:
+            resume_id = ranked_entry.get("resume_id")
+            candidate_id = ranked_entry.get("candidate_id")
+
+            if not resume_id or not candidate_id:
+                continue
+
+            # Fetch resume text
+            try:
+                resume = await db.get(Resume, uuid.UUID(resume_id))
+            except Exception:
+                continue
+
+            if not resume or not resume.raw_narrative:
+                continue
+
+            resume_text = resume.raw_narrative
+
+            # Extract claims and compute winner signals
+            try:
+                claims = extract_claims(resume_text)
+                winner_signals = compute_winner_signals(
+                    candidate_profile={},
+                    resume_text=resume_text,
+                    claims=claims,
+                    capability_profile=capability_profile,
+                )
+            except Exception as e:
+                logger.warning(f"Winner signal extraction failed for {candidate_id}: {e}")
+                continue
+
+            # Check if winner_overall >= threshold
+            winner_overall = winner_signals.get("overall_score", 0.0)
+            if winner_overall < threshold:
+                continue
+
+            # Phase 3: Diagnose filter failures
+            filter_failures = []
+
+            # Check if disqualified
+            if ranked_entry.get("disqualified"):
+                filter_failures.append({
+                    "criterion": "disqualifier",
+                    "reason": ranked_entry.get("disqualify_reason", "Flagged as disqualified"),
+                })
+
+            # Check criterion evaluations for not_met items
+            criterion_evals = ranked_entry.get("criterion_evaluations", [])
+            for criterion_eval in criterion_evals:
+                if criterion_eval.get("category") == "required" and criterion_eval.get("status") == "not_met":
+                    criterion_name = criterion_eval.get("criterion", "unknown")
+                    # Check if winner signals have evidence for this
+                    has_evidence = False
+                    for claim in claims:
+                        if criterion_name.lower() in claim.text.lower():
+                            has_evidence = True
+                            break
+                    if has_evidence:
+                        filter_failures.append({
+                            "criterion": criterion_name,
+                            "reason": f"Required '{criterion_name}' evaluated as not_met in profile matching, but candidate claims evidence: {claim.text}",
+                        })
+
+            # Check for title mismatch
+            profile_title = capability_profile.get("title", "")
+            profile_seniority = capability_profile.get("seniority", "")
+            candidate_title = ranked_entry.get("candidate_title", "")
+
+            if profile_title and candidate_title and profile_title.lower() not in candidate_title.lower():
+                if profile_seniority:
+                    filter_failures.append({
+                        "criterion": "title",
+                        "reason": f"Profile requires '{profile_title}' (seniority: {profile_seniority}), candidate has '{candidate_title}'",
+                    })
+
+            # Check score components (lowest scoring components)
+            score = ranked_entry.get("score", 0)
+            semantic_score = ranked_entry.get("semantic_score", 0)
+            if semantic_score < 50 and score < 60:
+                filter_failures.append({
+                    "criterion": "semantic_match",
+                    "reason": f"Semantic match score {semantic_score}/100 below typical threshold, but winner signals score {winner_overall:.2f} indicates capability",
+                })
+
+            # Get top evidence claims
+            top_evidence = []
+            for claim in claims[:3]:
+                if claim.quantified:
+                    top_evidence.append(claim.text)
+
+            # Get translation sheet for this rescued candidate
+            translation_sheet = None
+            try:
+                from app.engines.legibility import build_translation_sheet
+                translation_sheet = build_translation_sheet(
+                    resume_text=resume_text,
+                    claims=claims,
+                    capability_profile=capability_profile,
+                )
+            except Exception as e:
+                logger.warning(f"Translation sheet failed for {candidate_id}: {e}")
+
+            rescue_entry = {
+                "candidate_id": str(resume_id),  # Use resume_id as unique identifier
+                "winner_overall": round(winner_overall, 2),
+                "winner_family_scores": {
+                    k: round(v, 2)
+                    for k, v in winner_signals.get("signal_family_scores", {}).items()
+                },
+                "top_evidence_claims": top_evidence,
+                "filter_failures": filter_failures,
+            }
+
+            # Add translation_sheet if present
+            if translation_sheet:
+                rescue_entry["translation_sheet"] = translation_sheet
+
+            rescued.append(rescue_entry)
+
+        # Sort by winner_overall descending
+        rescued.sort(key=lambda r: r["winner_overall"], reverse=True)
+
+        return {
+            "scanned": scanned,
+            "shortlist_size": shortlist_size,
+            "threshold": threshold,
+            "rescued": rescued[:15],  # Limit to top 15
+        }
+
+
+class RescueScanActionHandler(ActionHandler):
+    """Handle rescue scan actions (E-4).
+
+    Scans candidates who failed standard ranking filters to identify
+    those with strong winner signals despite filter failures.
+    """
+
+    @staticmethod
+    async def handle(
+        action: dict,
+        user: User,
+        db: AsyncSession,
+    ) -> dict:
+        """Execute rescue scan."""
+        try:
+            # Validate parameters
+            try:
+                params = RescueScanActionParams(**action.get("parameters", {}))
+            except Exception as e:
+                logger.warning(
+                    f"Rescue scan action validation failed: {e}",
+                    extra={"action_id": action.get("id"), "user_id": str(user.id)},
+                )
+                action["status"] = "failed"
+                action["result"] = {"error": f"Validation error: {str(e)}"}
+                return action
+
+            # Execute rescue scan
+            result = await RankActionHandler.rescue_scan(
+                db=db,
+                user_id=user.id,
+                capability_profile=params.capability_profile,
+                pool_selector=params.pool_selector,
+                shortlist_size=params.shortlist_size,
+                threshold=params.threshold,
+            )
+
+            action["status"] = "completed"
+            action["result"] = result
+
+            logger.info(
+                "Rescue scan completed",
+                extra={
+                    "action_id": action.get("id"),
+                    "user_id": str(user.id),
+                    "scanned": result.get("scanned"),
+                    "rescued": len(result.get("rescued", [])),
+                },
+            )
+
+            await db.commit()
+
+        except ValueError as e:
+            logger.warning(
+                f"Rescue scan action failed: {e}",
+                extra={"action_id": action.get("id"), "user_id": str(user.id)},
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+        except Exception as e:
+            logger.error(
+                f"Rescue scan action failed: {e}",
                 extra={
                     "action_id": action.get("id"),
                     "user_id": str(user.id),
@@ -1175,15 +1982,157 @@ class ClarifyActionHandler(ActionHandler):
         return action
 
 
+class OutreachActionHandler(ActionHandler):
+    """Handle A2 outreach actions: execute via OutreachExecutor with pending_action binding.
+
+    Flow:
+    1. Load pending_action from pending_action_id in action context
+    2. Verify pending_action.id matches the one we were dispatched with (binding rule #2)
+    3. Execute via OutreachExecutor.execute_outreach_action
+    4. On success, call mark_executed; on channel failure, leave un-executed
+    """
+
+    @staticmethod
+    async def handle(action: dict, user: User, db: AsyncSession) -> dict:
+        """Execute an outreach action from a pending_action record.
+
+        Args:
+            action: Action dict with pending_action_id in context/payload
+            user: User executing the action
+            db: Database session
+
+        Returns:
+            Action with status and result
+        """
+        try:
+            # Extract pending_action_id from action context
+            pending_action_id = action.get("context", {}).get("pending_action_id")
+            if not pending_action_id:
+                # Fallback: check in parameters or payload
+                pending_action_id = (
+                    action.get("parameters", {}).get("pending_action_id") or
+                    action.get("payload", {}).get("pending_action_id")
+                )
+
+            if not pending_action_id:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": "Outreach action missing pending_action_id. Cannot execute without approval binding."
+                }
+                logger.warning(
+                    "Outreach action blocked: no pending_action_id",
+                    extra={"action_id": action.get("id"), "user_id": str(user.id)},
+                )
+                return action
+
+            # Load the pending_action to verify approval status
+            from app.models.pending_action import PendingAction
+            stmt = select(PendingAction).where(PendingAction.id == uuid.UUID(pending_action_id))
+            result = await db.execute(stmt)
+            pending_action = result.scalar_one_or_none()
+
+            if not pending_action:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": f"Pending action not found: {pending_action_id}"
+                }
+                logger.warning(
+                    "Outreach action blocked: pending_action not found",
+                    extra={"pending_action_id": str(pending_action_id)},
+                )
+                return action
+
+            # Tenant/authorization check
+            if not user.company_id or pending_action.tenant_id != user.company_id:
+                action["status"] = "blocked"
+                action["result"] = {
+                    "error": "Unauthorized: action belongs to different company"
+                }
+                logger.warning(
+                    "Outreach action blocked: tenant mismatch",
+                    extra={
+                        "pending_action_id": str(pending_action_id),
+                        "user_company_id": str(user.company_id),
+                        "action_tenant_id": str(pending_action.tenant_id),
+                    },
+                )
+                return action
+
+            # Execute via OutreachExecutor
+            try:
+                result = await OutreachExecutor.execute_outreach_action(
+                    pending_action=pending_action,
+                    executing_user=user,
+                    db=db,
+                )
+
+                # On success, mark as executed (OutreachExecutor.execute_outreach_action already does this)
+                # but verify the status to ensure atomicity
+                if result.get("status") == "executed":
+                    action["status"] = "completed"
+                    action["result"] = result
+                    logger.info(
+                        "Outreach action executed",
+                        extra={
+                            "pending_action_id": str(pending_action_id),
+                            "user_id": str(user.id),
+                        },
+                    )
+                else:
+                    # Channel failed or was blocked; action stays approved-and-unexecuted
+                    action["status"] = "failed"
+                    action["result"] = result
+                    logger.warning(
+                        "Outreach action execution failed",
+                        extra={
+                            "pending_action_id": str(pending_action_id),
+                            "result_status": result.get("status"),
+                            "reason": result.get("reason"),
+                        },
+                    )
+
+                await db.commit()
+
+            except Exception as exec_err:
+                logger.error(
+                    f"Outreach executor error: {exec_err}",
+                    exc_info=True,
+                    extra={"pending_action_id": str(pending_action_id)},
+                )
+                action["status"] = "failed"
+                action["result"] = {"error": f"Execution error: {str(exec_err)}"}
+
+        except ValueError as val_err:
+            logger.warning(
+                f"Outreach action validation failed: {val_err}",
+                extra={"action_id": action.get("id")},
+            )
+            action["status"] = "blocked"
+            action["result"] = {"error": str(val_err)}
+
+        except Exception as e:
+            logger.error(
+                f"Outreach action handler failed: {e}",
+                exc_info=True,
+                extra={"action_id": action.get("id")},
+            )
+            action["status"] = "failed"
+            action["result"] = {"error": str(e)}
+
+        return action
+
+
 ACTION_HANDLERS = {
     "upload": UploadActionHandler,
     "analyze": AnalyzeActionHandler,
     "rank": RankActionHandler,
+    "rescue_scan": RescueScanActionHandler,
     "schedule": ScheduleActionHandler,
     "approve": ApproveActionHandler,
     "send": SendActionHandler,
     "plan": PlanActionHandler,
     "clarify": ClarifyActionHandler,
+    "outreach": OutreachActionHandler,
 }
 
 
@@ -1195,5 +2144,16 @@ async def get_handler_for_action(action_type: str) -> Optional[type]:
 
     Returns:
         Handler class or None if not found
+
+    Note: 'outreach' actions MUST have a handler; if missing, execution fails.
     """
-    return ACTION_HANDLERS.get(action_type.lower())
+    handler = ACTION_HANDLERS.get(action_type.lower())
+
+    # Outreach actions NEVER fall back to simulation/default
+    if action_type.lower() == "outreach" and handler is None:
+        logger.error(
+            "Outreach action handler not registered. Outreach must NEVER fall back to default execution.",
+            extra={"action_type": action_type}
+        )
+
+    return handler

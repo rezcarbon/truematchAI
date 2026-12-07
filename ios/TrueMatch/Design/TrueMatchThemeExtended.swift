@@ -126,7 +126,7 @@ extension TrueMatchTheme.Typography {
 
 extension TrueMatchTheme.Spacing {
     /// Micro spacing for inline elements
-    let micro: CGFloat = 2
+    var micro: CGFloat { 2 }
 }
 
 // MARK: - Layout Patterns

@@ -50,7 +50,7 @@ final class AssessmentResultsViewModel: ObservableObject {
             computeDeltas()
             self.strengths = assessment.strengths.sorted { $0.confidenceScore > $1.confidenceScore }
             self.skillGaps = assessment.skillGaps.sorted { $0.confidenceScore > $1.confidenceScore }
-            self.learningPaths = assessment.learningPaths.sorted { $0.estimatedHours }
+            self.learningPaths = assessment.learningPaths.sorted { $0.estimatedHours < $1.estimatedHours }
             self.viewedAt = Date()
 
             TrueMatchLogger.log(.info, "Assessment: loaded successfully with \(assessment.scores.count) scores")

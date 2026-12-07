@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # Database
     database_url: str = Field(
         default="",
-        env="DATABASE_URL",
+        validation_alias=AliasChoices("DATABASE_URL"),
         description="PostgreSQL connection URL - required for production",
     )
 
@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     # Anthropic
     anthropic_api_key: str = Field(
         default="",
-        env="ANTHROPIC_API_KEY",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY"),
         description="Anthropic API key - required for production",
     )
     anthropic_model: str = "claude-sonnet-4-6"
@@ -179,6 +179,21 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
 
+    # S3 / AWS (optional object storage; enabled only when real keys are set)
+    s3_bucket: str = "truematch-uploads"
+    aws_region: str = "ap-southeast-1"
+    aws_access_key_id: str = Field(
+        default="",
+        description="AWS access key ID. Never use placeholder in production",
+    )
+    aws_secret_access_key: str = Field(
+        default="",
+        description="AWS secret access key",
+    )
+    # Optional KMS key for S3 server-side encryption. When set, objects use
+    # aws:kms; otherwise AES256 (SSE-S3). Uploads are always server-side encrypted.
+    s3_kms_key_id: str = ""
+
     # Render Disk Storage (replaces AWS S3)
     render_disk_path: str = Field(
         default="/var/data",
@@ -196,6 +211,16 @@ class Settings(BaseSettings):
         except (OSError, ValueError):
             return False
 
+
+    @property
+    def s3_enabled(self) -> bool:
+        """Whether S3 file storage is enabled with valid credentials."""
+        return (
+            bool(self.aws_access_key_id)
+            and bool(self.aws_secret_access_key)
+            and self.aws_access_key_id != "placeholder"
+            and self.aws_secret_access_key != "placeholder"
+        )
 
     # Field-level encryption (PII at rest). Keys are base64-encoded and injected
     #   encryption_key       : 32-byte base64 AES-256 data-encryption key

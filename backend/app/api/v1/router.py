@@ -11,26 +11,28 @@ from app.api.v1 import (
     agents,
     analysis_evolution,
     applications,
-    assessments,
     assessment_designs,
     assessment_results,
+    assessments,
     ats,
     auth,
     billing,
     bulk_actions,
     candidate_matching,
+    capability_translation,
     career_coach,
     chat,
     chat_actions,
+    outreach_templates,
     chat_streaming,
-    capability_translation,
-    transition_intelligence,
+    companies,
     compliance,
     connectors,
     cv_analysis,
     decisions,
     dei_analytics,
     files,
+    front_door,
     governance_reviews,
     jd_simulation,
     jobs_management,
@@ -45,17 +47,19 @@ from app.api.v1 import (
     recruiter_metrics,
     resume_upload,
     resume_versioning,
+    scrapers,
     screening,
     training,
     training_data,
+    transition_intelligence,
     uploads,
-    scrapers,
     websocket_api,
 )
 from app.api.v1.admin import autonomous
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
+api_router.include_router(companies.router, prefix="/companies", tags=["companies"])
 api_router.include_router(resume_upload.router, tags=["resume-upload"])  # Resume upload
 api_router.include_router(jobs_management.router, tags=["jobs"])  # Job management
 api_router.include_router(assessment_results.router, tags=["assessment-results"])  # Assessment results
@@ -88,6 +92,8 @@ api_router.include_router(training_data.router)  # Training data upload & chat
 api_router.include_router(chat.router)
 api_router.include_router(chat_streaming.router)  # SSE streaming for real-time progress
 api_router.include_router(chat_actions.router)  # Action confirmation and execution
+api_router.include_router(outreach_templates.router)  # Outreach templates: CRUD, versioning, approval
+api_router.include_router(front_door.router)  # Front-door intake: role brief → ranking
 api_router.include_router(agent_plans.router)  # Durable agent-plan status
 api_router.include_router(agent_configs.router)  # Agent config management (CRUD, approval workflow)
 api_router.include_router(agent_configs_extended.router)  # Extended: export, batch, notifications

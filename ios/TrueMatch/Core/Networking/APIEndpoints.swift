@@ -547,4 +547,69 @@ extension APIEndpoint {
             queryItems: queryItems.isEmpty ? nil : queryItems
         )
     }
+
+    // MARK: - Associate (Front-Door Chat)
+
+    static func associateSessions() -> APIEndpoint {
+        APIEndpoint(path: "front-door/sessions", method: .GET)
+    }
+
+    static func associateSession(id: String) -> APIEndpoint {
+        APIEndpoint(path: "front-door/sessions/\(id)", method: .GET)
+    }
+
+    static func associateChat(sessionId: String, message: String) -> APIEndpoint {
+        struct Request: Encodable { let message: String }
+        return APIEndpoint(path: "front-door/chat/\(sessionId)", method: .POST, body: Request(message: message))
+    }
+
+    static func associatePendingActions() -> APIEndpoint {
+        APIEndpoint(path: "chat/actions/pending-actions", method: .GET)
+    }
+
+    static func associateApprove(actionId: String) -> APIEndpoint {
+        APIEndpoint(path: "chat/actions/approve", method: .POST,
+                    queryItems: [URLQueryItem(name: "action_id", value: actionId)])
+    }
+
+    static func associateReject(actionId: String, reason: String) -> APIEndpoint {
+        APIEndpoint(path: "chat/actions/reject", method: .POST,
+                    queryItems: [URLQueryItem(name: "action_id", value: actionId),
+                                 URLQueryItem(name: "reason", value: reason)])
+    }
+
+    static func associateEditReapprove(actionId: String, edits: JSONValue) -> APIEndpoint {
+        struct Body: Encodable { let edits: JSONValue }
+        return APIEndpoint(path: "chat/actions/edit-and-reapprove", method: .POST,
+                           queryItems: [URLQueryItem(name: "action_id", value: actionId)],
+                           body: Body(edits: edits))
+    }
+
+    // MARK: - Associate (Outreach Templates, for approval previews)
+
+    static func myCompany() -> APIEndpoint {
+        APIEndpoint(path: "companies/me", method: .GET)
+    }
+
+    static func setOutreachSwitch(enabled: Bool) -> APIEndpoint {
+        APIEndpoint(
+            path: "companies/me/outreach-switch",
+            method: .PATCH,
+            body: JSONValue.object(["outreach_enabled": .bool(enabled)])
+        )
+    }
+
+    static func outreachTemplates() -> APIEndpoint {
+        APIEndpoint(path: "outreach/templates", method: .GET)
+    }
+
+    static func outreachTemplateVersions(templateId: String) -> APIEndpoint {
+        APIEndpoint(path: "outreach/templates/\(templateId)/versions", method: .GET)
+    }
+
+    static func outreachRender(templateId: String, versionId: String, variables: [String: JSONValue]) -> APIEndpoint {
+        struct Body: Encodable { let variables: [String: JSONValue] }
+        return APIEndpoint(path: "outreach/templates/\(templateId)/versions/\(versionId)/render",
+                           method: .POST, body: Body(variables: variables))
+    }
 }

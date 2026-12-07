@@ -18,8 +18,8 @@ from anthropic import Anthropic, APIConnectionError, APIStatusError, RateLimitEr
 
 from app.config import settings
 from app.core.resilience import CircuitBreaker
-from app.engines.providers import minimax
 from app.engines import gemini
+from app.engines.providers import minimax
 
 logger = logging.getLogger("truematch.claude")
 
@@ -64,6 +64,13 @@ _claude_breaker = CircuitBreaker(
 
 def _create_with_retry(**kwargs: Any):
     """Create a Claude API message with retry logic and circuit breaker protection."""
+    # Current-generation Claude models reject sampling parameters: the API
+    # errors on temperature/top_p/top_k (found live 2026-12-01 — every live
+    # call failed with "unexpected keyword argument 'temperature'" once the
+    # API key was set). Strip them centrally so all callers stay compatible;
+    # callers may keep passing them for the fallback providers.
+    for _sampling_param in ("temperature", "top_p", "top_k"):
+        kwargs.pop(_sampling_param, None)
     def _attempt_create():
         last_exc_inner: Exception | None = None
         for attempt in range(1, _MAX_ATTEMPTS + 1):
@@ -73,7 +80,7 @@ def _create_with_retry(**kwargs: Any):
                 # Record token usage + cost + latency centrally (all
                 # non-streaming calls funnel through here).
                 try:
-                    from app.core.llm_usage import record_usage, record_latency
+                    from app.core.llm_usage import record_latency, record_usage
                     model = kwargs.get("model", "")
                     record_usage(model, getattr(response, "usage", None))
                     record_latency(model, time.monotonic() - _started)
@@ -270,7 +277,7 @@ def call_claude_with_tools(
     if minimax.is_configured():
         logger.warning("Primary LLM tool-use failed (%s) — failing over to MiniMax.", primary_exc)
         try:
-            result = minimax.complete_json(
+            minimax.complete_json(
                 system=system, user_content=user_content,
                 max_tokens=max_tokens, temperature=temperature,
             )
@@ -330,7 +337,6 @@ def stream_claude(
             with get_client().messages.stream(
                 model=model,
                 max_tokens=max_tokens,
-                temperature=temperature,
                 system=_build_system(system, cache_system),
                 messages=messages,
             ) as stream:

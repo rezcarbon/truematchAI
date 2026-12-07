@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Index, String
+from sqlalchemy import Boolean, Index, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,6 +20,12 @@ class Company(Base, TimestampMixin):
     plan: Mapped[str] = mapped_column(String(64), default="free", nullable=False)
     # Per-company governance overrides (named keys only; NO threshold values here).
     governance_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Tenant kill switch for A2 outreach execution (binding rule #4).
+    # Default on; when a company turns this off, the outreach action
+    # handler blocks every send for that tenant.
+    outreach_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
 
     __table_args__ = (
         Index("ix_companies_domain", "domain"),

@@ -24,16 +24,17 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models.chat import ChatSession, ChatMessage
-from app.models.user import User
-from app.models.autonomous_settings import AutonomousSettings
-from app.models.governance_review import GovernanceReview, ReviewStatus, ReviewType
 from app.agents.autonomous_loop import (
+    MAX_BATCH_SIZE,
     AutonomousLoopManager,
     CostCalculator,
     LoopMetrics,
-    MAX_BATCH_SIZE,
 )
+from app.core.clock import utcnow
+from app.models.autonomous_settings import AutonomousSettings
+from app.models.chat import ChatMessage, ChatSession
+from app.models.governance_review import GovernanceReview, ReviewStatus, ReviewType
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -248,7 +249,7 @@ async def bulk_create_actions(
                     "type": action_type,
                     "status": "pending",
                     "cost": CostCalculator.calculate_action_cost(action_type),
-                    "created_at": datetime.utcnow().isoformat(),
+                    "created_at": utcnow().isoformat(),
                 }
             )
 
@@ -305,13 +306,13 @@ async def test_high_candidate_volume_processing(db_session: AsyncSession):
             {
                 **a,
                 "status": "completed",
-                "executed_at": datetime.utcnow().isoformat(),
+                "executed_at": utcnow().isoformat(),
             }
             for a in actions
         ]
 
     # Process with timeout
-    start_time = datetime.utcnow()
+    start_time = utcnow()
 
     try:
         with patch(
@@ -329,7 +330,7 @@ async def test_high_candidate_volume_processing(db_session: AsyncSession):
         logger.error(f"Error during processing: {e}", exc_info=True)
         raise
 
-    elapsed = (datetime.utcnow() - start_time).total_seconds()
+    elapsed = (utcnow() - start_time).total_seconds()
 
     # Verify results
     final_pending = await count_pending_actions(db_session)
@@ -389,7 +390,7 @@ async def test_high_candidate_volume_memory_efficient(db_session: AsyncSession):
     async def tracking_execute(actions, user, db_session, autonomous=False):
         batch_sizes.append(len(actions))
         return [
-            {**a, "status": "completed", "executed_at": datetime.utcnow().isoformat()}
+            {**a, "status": "completed", "executed_at": utcnow().isoformat()}
             for a in actions
         ]
 
@@ -496,12 +497,12 @@ async def test_high_loop_frequency_latency(db_session: AsyncSession):
     original_process = manager._process_user_tasks
 
     async def tracked_process(user_id, db_session):
-        start = datetime.utcnow()
+        start = utcnow()
         try:
             await original_process(user_id, db_session)
         except Exception:
             pass
-        latency_ms = (datetime.utcnow() - start).total_seconds() * 1000
+        latency_ms = (utcnow() - start).total_seconds() * 1000
         latencies_ms.append(latency_ms)
 
     manager._process_user_tasks = tracked_process
@@ -513,7 +514,7 @@ async def test_high_loop_frequency_latency(db_session: AsyncSession):
         ]
 
     # Run action generator and processing in parallel
-    start_time = datetime.utcnow()
+    start_time = utcnow()
 
     try:
         with patch(
@@ -531,7 +532,7 @@ async def test_high_loop_frequency_latency(db_session: AsyncSession):
     except Exception as e:
         logger.error(f"Error during frequency test: {e}")
 
-    elapsed = (datetime.utcnow() - start_time).total_seconds()
+    elapsed = (utcnow() - start_time).total_seconds()
 
     logger.info(f"Test completed in {elapsed:.1f}s")
     logger.info(f"Generated actions: {generated_actions}")
@@ -928,7 +929,7 @@ async def test_database_latency_resilience(db_session: AsyncSession):
     db_session.commit = latency_commit
 
     try:
-        start_time = datetime.utcnow()
+        start_time = utcnow()
 
         # Mock executor
         async def fast_execute(action_list, user, db_session, autonomous=False):
@@ -942,7 +943,7 @@ async def test_database_latency_resilience(db_session: AsyncSession):
             async with asyncio.timeout(10):
                 await manager._process_user_tasks(user.id, db_session)
 
-        elapsed = (datetime.utcnow() - start_time).total_seconds()
+        elapsed = (utcnow() - start_time).total_seconds()
 
         # Verify
         completed = await count_completed_actions(db_session)
@@ -1013,7 +1014,7 @@ async def test_api_failures_resilience(db_session: AsyncSession):
             {
                 **a,
                 "status": "completed",
-                "executed_at": datetime.utcnow().isoformat(),
+                "executed_at": utcnow().isoformat(),
             }
             for a in action_list
         ]

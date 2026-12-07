@@ -1,13 +1,13 @@
 """Tests for job search service."""
-import pytest
 import uuid
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.job_search_service import JobSearchService, JobWithMatch
 from app.models.position import Position, PositionStatus
 from app.models.resume import Resume, ResumeStatus
 from app.models.user import User
+from app.services.job_search_service import JobSearchService, JobWithMatch
 
 
 class TestJobSearchService:
@@ -34,7 +34,6 @@ class TestJobSearchService:
         """Create test resume."""
         resume = Resume(
             user_id=test_user.id,
-            status=ResumeStatus.parsed,
             raw_narrative=(
                 "Senior Software Engineer with 8 years experience in Python, Java, "
                 "and cloud technologies. Expert in AWS, Kubernetes, Docker."
@@ -263,12 +262,14 @@ class TestJobSearchService:
     @pytest.mark.asyncio
     async def test_apply_filters(self, service: JobSearchService, db: AsyncSession):
         """Test filter application."""
-        query = db.query(Position)
+        from sqlalchemy import select
+        query = select(Position)
 
         # Test role keyword filter
         filters = {"role_keywords": ["python"]}
-        _ = service._apply_filters(query, filters)
-        # Just verify it doesn't error
+        filtered_query = service._apply_filters(query, filters)
+        # Verify the filter was applied and query is still valid
+        assert filtered_query is not None
 
     def test_extract_preferences_from_saved(self, service: JobSearchService):
         """Test preference extraction from saved jobs."""

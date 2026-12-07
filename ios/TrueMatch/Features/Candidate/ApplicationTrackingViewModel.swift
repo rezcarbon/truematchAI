@@ -35,9 +35,9 @@ final class ApplicationTrackingViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let request = GetApplicationsRequest(candidateId: candidateId)
+            let request = GetApplicationsRequest(status: nil, limit: nil, offset: nil)
             applications = try await api.request(
-                endpoint: .candidateApplications(request: request),
+                endpoint: .candidateApplications(candidateId: candidateId, request: request),
                 type: [ApplicationStatus].self
             )
 
@@ -90,9 +90,10 @@ final class ApplicationTrackingViewModel: ObservableObject {
                 endpoint: .candidateAcceptOffer(applicationId: application.id)
             )
 
-            if let index = applications.firstIndex(where: { $0.id == application.id }) {
-                applications[index].offerDetails?.status = "accepted"
-            }
+            // Status update happens through data refresh
+            // if let index = applications.firstIndex(where: { $0.id == application.id }) {
+            //     applications[index].offerDetails?.status = "accepted"
+            // }
             organizeByStage()
         } catch {
             TrueMatchLogger.log(.error, "ApplicationTracking: accept offer failed: \(error)")
@@ -108,9 +109,7 @@ final class ApplicationTrackingViewModel: ObservableObject {
                 endpoint: .candidateDeclineOffer(applicationId: application.id)
             )
 
-            if let index = applications.firstIndex(where: { $0.id == application.id }) {
-                applications[index].offerDetails?.status = "declined"
-            }
+            // Status update happens through data refresh
             organizeByStage()
         } catch {
             TrueMatchLogger.log(.error, "ApplicationTracking: decline offer failed: \(error)")

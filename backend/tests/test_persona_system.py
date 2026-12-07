@@ -1,14 +1,14 @@
 """Test suite for the Persona System."""
 import pytest
+
 from app.agents.persona_system import (
-    PersonaProfile,
-    PersonaLibrary,
-    PersonaDetector,
-    PersonaSystem,
-    UserRole,
     CandidateObjective,
-    RecruiterObjective,
     ConversationMode,
+    PersonaDetector,
+    PersonaLibrary,
+    PersonaSystem,
+    RecruiterObjective,
+    UserRole,
 )
 
 
@@ -59,42 +59,42 @@ class TestPersonaDetector:
         """Test detection of interview preparation objective."""
         detector = PersonaDetector()
         message = "I have an interview next week and I'm nervous about technical questions"
-        objective = detector.detect_objective(message, UserRole.candidate)
+        objective = detector.detect_objective(UserRole.candidate, message)
         assert objective == CandidateObjective.interview_prep
 
     def test_detect_resume_optimization_objective(self):
         """Test detection of resume optimization objective."""
         detector = PersonaDetector()
         message = "How can I improve my CV to get more callbacks from recruiters?"
-        objective = detector.detect_objective(message, UserRole.candidate)
-        assert objective == CandidateObjective.resume_optimization
+        objective = detector.detect_objective(UserRole.candidate, message)
+        assert objective == CandidateObjective.application_optimization
 
     def test_detect_career_exploration_objective(self):
         """Test detection of career exploration objective."""
         detector = PersonaDetector()
         message = "I'm thinking about transitioning to product management. What skills do I need?"
-        objective = detector.detect_objective(message, UserRole.candidate)
+        objective = detector.detect_objective(UserRole.candidate, message)
         assert objective == CandidateObjective.career_exploration
 
     def test_detect_candidate_sourcing_objective(self):
         """Test detection of candidate sourcing objective."""
         detector = PersonaDetector()
         message = "Can you help me find senior backend engineers in the Seattle area?"
-        objective = detector.detect_objective(message, UserRole.recruiter)
-        assert objective == RecruiterObjective.sourcing
+        objective = detector.detect_objective(UserRole.recruiter, message)
+        assert objective == RecruiterObjective.candidate_sourcing
 
     def test_detect_candidate_screening_objective(self):
         """Test detection of candidate screening objective."""
         detector = PersonaDetector()
         message = "This candidate looks interesting but I'm concerned about the 6-month gap in their resume"
-        objective = detector.detect_objective(message, UserRole.recruiter)
-        assert objective == RecruiterObjective.screening
+        objective = detector.detect_objective(UserRole.recruiter, message)
+        assert objective == RecruiterObjective.candidate_screening
 
     def test_detect_pipeline_management_objective(self):
         """Test detection of pipeline management objective."""
         detector = PersonaDetector()
         message = "Why is our hiring taking so long? We've been open for 45 days with no offers"
-        objective = detector.detect_objective(message, UserRole.recruiter)
+        objective = detector.detect_objective(UserRole.recruiter, message)
         assert objective == RecruiterObjective.pipeline_management
 
     def test_detect_supportive_mode(self):
@@ -148,7 +148,7 @@ class TestPersonaSystem:
     def test_recruiter_persona_selection(self):
         """Test selecting recruiter persona."""
         system = PersonaSystem()
-        objective = RecruiterObjective.sourcing
+        objective = RecruiterObjective.candidate_sourcing.value
         persona = system._select_persona(UserRole.recruiter, objective)
         assert persona is not None
         assert persona.id == "talent_scout"
@@ -160,7 +160,7 @@ class TestPersonaSystem:
         message = "I have an interview next week"
 
         # Detect objective and mode
-        objective = system.detector.detect_objective(message, UserRole.candidate)
+        objective = system.detector.detect_objective(UserRole.candidate, message)
         mode = system.detector.detect_conversation_mode(message)
 
         # Store context
@@ -186,7 +186,7 @@ class TestPersonaProfiles:
             assert hasattr(persona, "expertise")
             assert hasattr(persona, "communication_style")
             assert hasattr(persona, "tone")
-            assert hasattr(persona, "techniques")
+            assert hasattr(persona, "key_techniques")
             assert hasattr(persona, "avoidances")
             assert hasattr(persona, "system_prompt_fragment")
             # Verify all are non-empty
@@ -203,10 +203,10 @@ class TestPersonaProfiles:
                 break
 
         assert interview_coach is not None
-        assert len(interview_coach.techniques) > 0
+        assert len(interview_coach.key_techniques) > 0
         # Should have coaching-related techniques
         assert any("mock" in t.lower() or "practice" in t.lower()
-                  for t in interview_coach.techniques)
+                  for t in interview_coach.key_techniques)
 
 
 class TestConversationModes:
@@ -243,7 +243,7 @@ def test_persona_system_integration():
 
     # Test candidate flow
     candidate_message = "I have an interview next week and I'm nervous"
-    candidate_objective = detector.detect_objective(candidate_message, UserRole.candidate)
+    candidate_objective = detector.detect_objective(UserRole.candidate, candidate_message)
     candidate_mode = detector.detect_conversation_mode(candidate_message)
     candidate_persona = system._select_persona(UserRole.candidate, candidate_objective)
 
@@ -253,7 +253,7 @@ def test_persona_system_integration():
 
     # Test recruiter flow
     recruiter_message = "Why is our hiring taking so long? We've been open for 45 days"
-    recruiter_objective = detector.detect_objective(recruiter_message, UserRole.recruiter)
+    recruiter_objective = detector.detect_objective(UserRole.recruiter, recruiter_message)
     recruiter_mode = detector.detect_conversation_mode(recruiter_message)
     recruiter_persona = system._select_persona(UserRole.recruiter, recruiter_objective)
 

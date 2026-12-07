@@ -11,11 +11,13 @@ Personas are dynamically loaded based on:
 4. Chat mode (general, career_coach, interview_prep, etc.)
 """
 
-from enum import Enum
-from dataclasses import dataclass, field
-from typing import Optional, Dict, List, Any
-from datetime import datetime
 import json
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from app.core.clock import utcnow
 
 
 class UserRole(str, Enum):
@@ -104,13 +106,31 @@ class PersonaProfile:
     # System Prompt Injection Points
     system_prompt_fragment: str  # Text to inject into system prompt
 
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
     version: int = 1
     enabled: bool = True
 
 
 class PersonaLibrary:
     """Central repository of available personas"""
+
+    @staticmethod
+    def get_candidate_personas() -> List[PersonaProfile]:
+        """Get all candidate personas."""
+        return [
+            PersonaLibrary.CAREER_COACH,
+            PersonaLibrary.INTERVIEW_COACH,
+            PersonaLibrary.APPLICATION_OPTIMIZER,
+        ]
+
+    @staticmethod
+    def get_recruiter_personas() -> List[PersonaProfile]:
+        """Get all recruiter personas."""
+        return [
+            PersonaLibrary.TALENT_SCOUT,
+            PersonaLibrary.HIRING_MANAGER_ASSISTANT,
+            PersonaLibrary.PIPELINE_MANAGER,
+        ]
 
     # CANDIDATE PERSONAS
     CAREER_COACH: PersonaProfile = PersonaProfile(
@@ -119,7 +139,7 @@ class PersonaLibrary:
         role=UserRole.candidate,
         objective=CandidateObjective.career_exploration.value,
         title="Executive Career Coach & Strategist",
-        expertise="Career development, skill building, market positioning",
+        expertise="Career exploration, career development, skill building, market positioning",
         communication_style="Supportive yet directive, asking probing questions",
         tone="Warm, encouraging, professional",
         primary_focus="Understanding your long-term career vision and creating actionable steps",
@@ -415,8 +435,8 @@ class ConversationContext:
     # Current persona
     active_persona: Optional[PersonaProfile] = None
 
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
 
 class PersonaDetector:
@@ -453,11 +473,12 @@ class PersonaDetector:
     RECRUITER_OBJECTIVE_KEYWORDS = {
         RecruiterObjective.candidate_sourcing: [
             "find", "source", "talent", "candidates", "pool",
-            "where to find", "recruit", "passive", "active"
+            "where to find", "recruit", "passive", "active", "help me find"
         ],
         RecruiterObjective.candidate_screening: [
             "evaluate", "assess", "screen", "review", "fit",
-            "strengths", "concerns", "red flags", "feedback"
+            "strengths", "concerns", "concerned", "red flags", "feedback",
+            "gap", "experience", "worried"
         ],
         RecruiterObjective.hiring_decision: [
             "hire", "offer", "reject", "decision", "move forward",
@@ -469,7 +490,8 @@ class PersonaDetector:
         ],
         RecruiterObjective.pipeline_management: [
             "pipeline", "metrics", "funnel", "conversion", "time to hire",
-            "analytics", "bottleneck", "process", "efficiency"
+            "analytics", "bottleneck", "process", "efficiency", "taking so long",
+            "speed", "slow", "how long", "duration", "timeline", "open for"
         ],
         RecruiterObjective.jd_improvement: [
             "job description", "jd", "requirements", "improve",
@@ -518,8 +540,8 @@ class PersonaDetector:
         # Mode detection keywords
         mode_keywords = {
             ConversationMode.expert: ["deep dive", "detailed", "comprehensive", "advanced", "in depth"],
-            ConversationMode.supportive: ["help", "support", "coach", "mentor", "struggling", "concerned"],
-            ConversationMode.analytical: ["data", "metrics", "analyze", "statistics", "numbers", "trends"],
+            ConversationMode.supportive: ["help", "support", "coach", "mentor", "struggling", "concerned", "nervous", "anxious", "worried"],
+            ConversationMode.analytical: ["data", "metrics", "analyze", "statistics", "numbers", "trends", "why", "how many", "how long", "performance"],
             ConversationMode.strategic: ["strategy", "long term", "planning", "roadmap", "vision"],
         }
 
@@ -541,6 +563,19 @@ class PersonaSystem:
         self.library = PersonaLibrary()
         self.detector = PersonaDetector()
         self.active_contexts: Dict[str, ConversationContext] = {}
+
+    def store_context(
+        self,
+        user_id: str,
+        user_role: UserRole,
+        objective: Optional[str],
+        mode: ConversationMode
+    ) -> None:
+        """Store conversation context for a user."""
+        context = self._get_or_create_context(user_id, user_role)
+        context.current_objective = objective
+        context.conversation_mode = mode
+        context.updated_at = utcnow()
 
     def get_appropriate_persona(
         self,
@@ -564,7 +599,7 @@ class PersonaSystem:
         context = self._get_or_create_context(user_id, user_role)
         context.current_objective = objective
         context.conversation_mode = mode
-        context.updated_at = datetime.utcnow()
+        context.updated_at = utcnow()
 
         # Select persona based on role and objective
         persona = self._select_persona(user_role, objective)

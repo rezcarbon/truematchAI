@@ -22,9 +22,9 @@ final class RecruiterPipelineViewModel: ObservableObject {
     @Published var selectedCard: PipelineCard?
     @Published var errorMessage: String?
 
-    private let api = APIClient.shared
-    private var cancellables = Set<AnyCancellable>()
-    private var dragDropQueue: [(cardId: String, fromStage: PipelineStage, toStage: PipelineStage)] = []
+    let api = APIClient.shared
+    var cancellables = Set<AnyCancellable>()
+    var dragDropQueue: [(cardId: String, fromStage: PipelineStage, toStage: PipelineStage)] = []
 
     // MARK: - Initialization
 
@@ -100,7 +100,7 @@ final class RecruiterPipelineViewModel: ObservableObject {
         }
     }
 
-    private func removeCard(_ card: PipelineCard, fromStage stage: PipelineStage) {
+    func removeCard(_ card: PipelineCard, fromStage stage: PipelineStage) {
         switch stage {
         case .screening:
             screeningCards.removeAll { $0.id == card.id }

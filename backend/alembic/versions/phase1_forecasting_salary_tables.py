@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 
 # Revision identifiers
 revision = "phase1_001_forecasting_salary"
-down_revision = None
+down_revision = "0049"
 branch_labels = None
 depends_on = None
 

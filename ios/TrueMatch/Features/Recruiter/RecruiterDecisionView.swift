@@ -17,7 +17,7 @@ struct RecruiterDecisionView: View {
         NavigationStack {
             VStack(spacing: theme.spacing.md) {
                 if let candidate = viewModel.selectedCandidate {
-                    DecisionPanel(viewModel: viewModel, candidate: candidate, theme: theme)
+                    DecisionPanel(viewModel: viewModel, candidate: candidate)
                 } else {
                     // Empty state prompting candidate selection
                     VStack(spacing: theme.spacing.md) {
@@ -82,7 +82,7 @@ private struct DecisionPanel: View {
         ScrollView {
             VStack(spacing: theme.spacing.md) {
                 // Candidate Header
-                CandidateHeader(candidate: candidate, theme: theme)
+                CandidateHeader(candidate: candidate)
 
                 Divider()
 
@@ -204,7 +204,7 @@ private struct DecisionPanel: View {
         }
         .overlay {
             if viewModel.isSuccessful {
-                SuccessOverlay(theme: theme)
+                SuccessOverlay()
             }
         }
     }

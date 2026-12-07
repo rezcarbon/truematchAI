@@ -1,192 +1,111 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signIn, getSession } from "next-auth/react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
-// Inline utility
-function cn(...classes: (string | undefined | null | boolean)[]): string {
-  return classes.filter(Boolean).join(" ");
-}
-
-// Inline Card components
-function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "rounded-lg border border-gray-200 bg-white shadow-sm",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("flex flex-col space-y-1.5 p-6", className)}
-      {...props}
-    />
-  );
-}
-
-function CardTitle({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <h2
-      className={cn(
-        "text-2xl font-semibold leading-none tracking-tight",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function CardContent({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-6 pt-0", className)} {...props} />;
-}
-
-// Inline Button
-function Button({
-  className,
-  disabled,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      className={cn(
-        "inline-flex items-center justify-center rounded-md px-4 py-2 font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50",
-        className
-      )}
-      disabled={disabled}
-      {...props}
-    />
-  );
-}
-
-// Inline Input
-function Input({
-  className,
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500",
-        className
-      )}
-      {...props}
-    />
-  );
+function homeForRole(_role?: string): string {
+  // Land on the AI Assistant (chat) by default — it's the role-aware front door.
+  // The backend routes the conversation by the user's JWT role, so one entry
+  // point serves candidate / recruiter / admin. Dashboards stay one nav click away.
+  return "/chat";
 }
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setError("");
-
-    try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        setError(result.error);
-      } else {
-        router.push("/candidate/dashboard");
-      }
-    } catch (err) {
-      setError("An error occurred. Please try again.");
-    } finally {
+    setError(null);
+    const res = await signIn("credentials", { email, password, redirect: false });
+    if (!res || res.error) {
+      setError("Invalid email or password.");
       setLoading(false);
+      return;
     }
-  };
-
-  const handleSingPassLogin = async () => {
-    try {
-      router.push("/auth/singpass-callback");
-    } catch (err) {
-      setError("Failed to initiate Singpass login");
-    }
-  };
+    const session = await getSession();
+    const role = (session?.user as { role?: string } | undefined)?.role;
+    router.replace(homeForRole(role));
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 to-slate-800 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Login to TrueMatch</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Email</label>
-              <Input
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">
-                Password
-              </label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
-            </Button>
-          </form>
-
-          <div className="mt-4 space-y-3">
-            <button
-              onClick={handleSingPassLogin}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Sign in with Singpass
-            </button>
+    <Card>
+      <CardHeader>
+        <CardTitle>Welcome back</CardTitle>
+        <CardDescription>Log in to your TrueMatch console</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <form className="space-y-4" onSubmit={onSubmit}>
+          <div className="space-y-1">
+            <label className="text-sm font-medium" htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.com"
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
           </div>
+          <div className="space-y-1">
+            <label className="text-sm font-medium" htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button className="w-full" type="submit" disabled={loading}>
+            {loading ? "Signing in…" : "Log in"}
+          </Button>
+        </form>
 
-          <p className="mt-4 text-center text-sm text-gray-600">
-            Don't have an account?{" "}
-            <Link href="/auth/signup" className="font-medium text-blue-600 hover:underline">
-              Sign up
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+        <div className="relative py-2 text-center text-xs text-muted-foreground">
+          <span className="bg-card px-2">or</span>
+          <div className="absolute inset-x-0 top-1/2 -z-10 h-px bg-border" />
+        </div>
+
+        <SingpassButton />
+
+        <p className="text-center text-sm text-muted-foreground">
+          No account?{" "}
+          <Link href="/signup" className="font-medium text-primary hover:underline">Sign up</Link>
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SingpassButton() {
+  const [loading, setLoading] = useState(false);
+  async function start() {
+    setLoading(true);
+    try {
+      // Backend generates PKCE/state/nonce and returns the authorization URL.
+      const res = await fetch("/api/proxy/auth/singpass/init");
+      const data = await res.json();
+      window.location.href = data.auth_url;
+    } catch {
+      setLoading(false);
+    }
+  }
+  return (
+    <Button variant="outline" className="w-full" onClick={start} disabled={loading}>
+      {loading ? "Redirecting…" : "Continue with Singpass"}
+    </Button>
   );
 }

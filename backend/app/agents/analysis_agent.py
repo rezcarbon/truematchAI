@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from app.core.clock import utcnow
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.assessment import Assessment
 from app.models.assessment_design import AssessmentDesign
-from app.models.analysis_result import AnalysisResult, AnalysisStatus
 
 logger = logging.getLogger("truematch.analysis_agent")
 
@@ -409,7 +409,7 @@ class AnalysisAgent:
             Audit trail dict
         """
         return {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
             "analyzer": "AnalysisAgent v1.0",
             "methodology": "Objective scoring + pattern detection",
             "questions_analyzed": len(analyzed),

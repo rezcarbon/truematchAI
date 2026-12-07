@@ -3,6 +3,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.authority import ActionTier, classify_action_type, may_execute
 from app.models.user import User
 from app.services.action_handlers import get_handler_for_action
 
@@ -24,29 +25,67 @@ class ActionExecutor:
         user: User,
         db: AsyncSession,
         autonomous: bool = False,
+        approved: bool = False,
     ) -> list[dict]:
         """Execute a list of actions and return results.
+
+        Authority tiers (app/agents/authority.py) are enforced mechanically
+        for every action, in every mode:
+
+        - A3 NEVER actions are blocked outright — never executed.
+        - A2 ACT actions (send / schedule / approve) execute only in
+          autonomous mode WITH approval evidence: ``approved=True`` from
+          the calling context (e.g. a human confirmed the action in chat)
+          or ``action["approved"] is True`` from an approval flow.
+        - A0/A1 actions execute in autonomous mode; in manual mode they
+          are marked pending as before (except side-effect-free
+          informational types in _ALWAYS_EXECUTE, e.g. clarify).
 
         Args:
             actions: List of action dicts from agent response
             user: User performing the action
             db: Database session
             autonomous: If True, execute actions autonomously. If False, mark as pending.
+            approved: If True, the calling context carries human approval
+                for A2 actions in this batch.
 
         Returns:
-            Updated actions with execution results
+            Updated actions with execution results (each carries its tier)
         """
         results = []
 
         for action in actions:
             try:
-                if autonomous or action.get("type", "").lower() in _ALWAYS_EXECUTE:
-                    # Autonomous mode, or a side-effect-free informational action
-                    # (e.g. clarify): execute immediately using real handlers.
+                action_type = action.get("type", "")
+                tier = classify_action_type(action_type)
+                action["tier"] = tier.value
+
+                if tier is ActionTier.NEVER:
+                    # A3: mechanically refused, whatever the mode.
+                    action["status"] = "blocked"
+                    action["result"] = (
+                        f"Action type '{action_type}' is tier A3 (never): "
+                        "agents cannot perform this action at any autonomy level."
+                    )
+                    logger.warning(
+                        "A3 action blocked by authority tier enforcement",
+                        extra={"action_id": action.get("id"), "type": action_type},
+                    )
+                    results.append(action)
+                    continue
+
+                if may_execute(
+                    tier,
+                    autonomous=autonomous,
+                    context_approved=approved,
+                    action_approved=action.get("approved") is True,
+                    always_execute=action_type.lower() in _ALWAYS_EXECUTE,
+                ):
                     result = await ActionExecutor._execute_single(action, user, db)
+                    result["tier"] = tier.value
                     results.append(result)
                 else:
-                    # In manual mode, mark as pending for user confirmation
+                    # Pending: manual mode, or an A2 action awaiting approval.
                     action["status"] = "pending"
                     action["autonomous_mode"] = False
                     logger.info(

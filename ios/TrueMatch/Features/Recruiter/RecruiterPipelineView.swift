@@ -16,10 +16,10 @@ struct RecruiterPipelineView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Header with stats
-                PipelineHeader(stats: viewModel.stats, theme: theme)
+                PipelineHeader(stats: viewModel.stats)
 
                 if viewModel.isLoading {
-                    SkeletonPipeline(theme: theme)
+                    SkeletonPipeline()
                 } else {
                     // Kanban board
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -27,29 +27,25 @@ struct RecruiterPipelineView: View {
                             PipelineColumn(
                                 stage: .screening,
                                 cards: viewModel.screeningCards,
-                                viewModel: viewModel,
-                                theme: theme
+                                viewModel: viewModel
                             )
 
                             PipelineColumn(
                                 stage: .interview,
                                 cards: viewModel.interviewCards,
-                                viewModel: viewModel,
-                                theme: theme
+                                viewModel: viewModel
                             )
 
                             PipelineColumn(
                                 stage: .offer,
                                 cards: viewModel.offerCards,
-                                viewModel: viewModel,
-                                theme: theme
+                                viewModel: viewModel
                             )
 
                             PipelineColumn(
                                 stage: .hired,
                                 cards: viewModel.hiredCards,
-                                viewModel: viewModel,
-                                theme: theme
+                                viewModel: viewModel
                             )
                         }
                         .padding(theme.spacing.sm)
@@ -100,10 +96,10 @@ private struct PipelineHeader: View {
 
             // Stage progress indicators
             HStack(spacing: theme.spacing.xs) {
-                StatPill("Screening", count: stats.screeningCount, color: theme.colors.info)
-                StatPill("Interview", count: stats.interviewCount, color: theme.colors.warning)
-                StatPill("Offer", count: stats.offerCount, color: theme.colors.accent)
-                StatPill("Hired", count: stats.hiredCount, color: theme.colors.success)
+                StatPill(label: "Screening", count: stats.screeningCount, color: theme.colors.info)
+                StatPill(label: "Interview", count: stats.interviewCount, color: theme.colors.warning)
+                StatPill(label: "Offer", count: stats.offerCount, color: theme.colors.accent)
+                StatPill(label: "Hired", count: stats.hiredCount, color: theme.colors.success)
             }
             .padding(.horizontal, theme.spacing.sm)
             .padding(.bottom, theme.spacing.sm)
@@ -163,8 +159,7 @@ private struct PipelineColumn: View {
                     PipelineCardView(
                         card: card,
                         stage: stage,
-                        viewModel: viewModel,
-                        theme: theme
+                        viewModel: viewModel
                     )
                 }
 
@@ -233,7 +228,7 @@ private struct PipelineCardView: View {
                         .font(theme.typography.headline)
                         .lineLimit(1)
 
-                    ScoreIndicator(score: card.score, delta: card.delta, theme: theme)
+                    ScoreIndicator(score: card.score, delta: card.delta)
                 }
 
                 Spacer()

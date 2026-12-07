@@ -8,8 +8,7 @@ error response format for the TrueMatch API.
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, ConfigDict, Field
 
 # ─ Custom Exception Hierarchy ────────────────────────────────────────────
 
@@ -232,8 +231,8 @@ class ProblemDetail(BaseModel):
         ],
     )
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(
+        json_schema_extra={
             "example": {
                 "type": "validation_error",
                 "title": "Request Validation Failed",
@@ -251,6 +250,7 @@ class ProblemDetail(BaseModel):
                 ],
             }
         }
+    )
 
 
 def problem_detail_from_exception(

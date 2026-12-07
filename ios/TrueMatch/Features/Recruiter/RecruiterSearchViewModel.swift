@@ -21,10 +21,54 @@ final class RecruiterSearchViewModel: ObservableObject {
     @Published var isSearching = false
     @Published var hasSearched = false
     @Published var errorMessage: String?
+    @Published var searchHistory: [SearchHistory] = []
+
+    @Published var savedSearches: [SavedSearch] = []
+    @Published var sortOption: SearchResultSortOption = .relevance
+    @Published var currentPage: Int = 1
+    @Published var hasMoreResults: Bool = false
+    @Published var favoriteResults: Set<String> = []
 
     private let api = APIClient.shared
     private var cancellables = Set<AnyCancellable>()
     private var searchTask: Task<Void, Never>?
+    private var searchCursor: String?
+
+    // MARK: - Types
+
+    enum SearchResultSortOption: String, CaseIterable {
+        case relevance = "Relevance"
+        case scoreHighToLow = "Score (High to Low)"
+        case scoreLowToHigh = "Score (Low to High)"
+        case matchPercentage = "Match %"
+        case recentlyAdded = "Recently Added"
+    }
+
+    struct SavedSearch: Identifiable, Codable {
+        let id: String
+        let name: String
+        let query: String?
+        let stage: String?
+        let scoreMin: Double
+        let scoreMax: Double
+        let createdAt: Date
+
+        init(
+            name: String,
+            query: String? = nil,
+            stage: String? = nil,
+            scoreMin: Double = 0,
+            scoreMax: Double = 100
+        ) {
+            self.id = UUID().uuidString
+            self.name = name
+            self.query = query
+            self.stage = stage
+            self.scoreMin = scoreMin
+            self.scoreMax = scoreMax
+            self.createdAt = Date()
+        }
+    }
 
     // MARK: - Initialization
 
@@ -43,7 +87,7 @@ final class RecruiterSearchViewModel: ObservableObject {
 
     // MARK: - Search
 
-    private func performSearch() async {
+    func performSearch() async {
         guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             results = []
             hasSearched = false
@@ -57,10 +101,10 @@ final class RecruiterSearchViewModel: ObservableObject {
         do {
             let request = SearchCandidatesRequest(
                 query: searchText,
-                stage: selectedStage?.rawValue,
-                scoreMin: scoreMin,
-                scoreMax: scoreMax,
-                positionId: nil
+                skills: nil,
+                experience: nil,
+                location: nil,
+                availabilityMin: nil
             )
 
             let response = try await api.request(

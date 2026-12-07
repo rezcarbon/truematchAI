@@ -23,12 +23,13 @@ Over time, this data enables:
 """
 
 from datetime import datetime
-from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import Column, String, Integer, Float, DateTime, ForeignKey, JSON, Text
-from sqlalchemy.dialects.postgresql import ARRAY, UUID as PGUUID
-from sqlalchemy.orm import relationship
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+
+from app.core.clock import utcnow
 
 from app.models.base import Base
 
@@ -80,8 +81,8 @@ class AgentLearningLog(Base):
     followup_action_type = Column(String(100), nullable=True)  # What action user took (e.g., "viewed_assessment")
 
     # Timestamps
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
     # Metadata for debugging/analysis
     learning_metadata = Column(JSON, nullable=True)  # Additional context as needed
@@ -119,7 +120,7 @@ class AgentImprovement(Base):
     # Timing
     deployed_at = Column(DateTime, nullable=False)
     evaluation_period_days = Column(Integer, nullable=True)  # How long it was evaluated for
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
     # Rollback info
     is_active = Column(Integer, nullable=False, default=1)  # 1 if active, 0 if rolled back

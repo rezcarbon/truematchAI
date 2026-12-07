@@ -16,7 +16,7 @@ struct RecruiterCandidateSearchView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // Search bar
-                SearchBar(text: $viewModel.searchText, theme: theme)
+                SearchBar(text: $viewModel.searchText)
                     .padding(theme.spacing.sm)
 
                 if viewModel.hasSearched {
@@ -26,7 +26,7 @@ struct RecruiterCandidateSearchView: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                         }
                     } else if viewModel.results.isEmpty {
-                        EmptySearchState(theme: theme)
+                        EmptySearchState()
                     } else {
                         // Results
                         ScrollView {
@@ -34,8 +34,7 @@ struct RecruiterCandidateSearchView: View {
                                 ForEach(viewModel.results) { result in
                                     SearchResultCard(
                                         result: result,
-                                        viewModel: viewModel,
-                                        theme: theme
+                                        viewModel: viewModel
                                     )
                                 }
                             }
@@ -59,7 +58,7 @@ struct RecruiterCandidateSearchView: View {
                 }
 
                 // Filter bar (collapsible)
-                FilterBar(viewModel: viewModel, theme: theme)
+                FilterBar(viewModel: viewModel)
             }
             .navigationTitle("Candidate Search")
             .navigationBarTitleDisplayMode(.inline)
@@ -313,7 +312,7 @@ private struct SearchResultCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                ScoreIndicator(score: result.score, theme: theme)
+                ScoreIndicator(score: result.score)
             }
 
             // Position
