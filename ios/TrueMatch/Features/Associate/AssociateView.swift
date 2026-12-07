@@ -58,6 +58,27 @@ struct AssociateView: View {
             .navigationDestination(for: String.self) { sessionId in
                 AssociateChatView(sessionId: sessionId)
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let enabled = viewModel.outreachEnabled {
+                    HStack(spacing: 8) {
+                        Image(systemName: enabled ? "checkmark.circle.fill" : "octagon.fill")
+                            .foregroundStyle(enabled ? Color.green : Color.red)
+                        Text(enabled ? "Outreach enabled" : "Kill switch engaged — sends blocked")
+                            .font(.caption)
+                        Spacer()
+                        Toggle("Outreach", isOn: Binding(
+                            get: { enabled },
+                            set: { newValue in
+                                Task { await viewModel.setOutreachEnabled(newValue) }
+                            }
+                        ))
+                        .labelsHidden()
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial)
+                }
+            }
             .task { await viewModel.load() }
             .alert("Associate", isPresented: .constant(viewModel.errorMessage != nil)) {
                 Button("OK") { viewModel.errorMessage = nil }

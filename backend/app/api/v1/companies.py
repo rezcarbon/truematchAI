@@ -16,6 +16,7 @@ from app.models.user import User, UserRole
 from app.schemas.companies import (
     CompanyCreateRequest,
     CompanyResponse,
+    OutreachSwitchUpdate,
     SeedCandidatesRequest,
     SeedCandidatesResponse,
     SeedCandidateResponse,
@@ -55,6 +56,7 @@ async def _create_company_impl(
         domain=company.domain,
         plan=company.plan,
         governance_config=company.governance_config,
+        outreach_enabled=company.outreach_enabled,
         created_at=company.created_at,
         updated_at=company.updated_at,
     )
@@ -140,6 +142,55 @@ async def get_current_company(
         domain=company.domain,
         plan=company.plan,
         governance_config=company.governance_config,
+        outreach_enabled=company.outreach_enabled,
+        created_at=company.created_at,
+        updated_at=company.updated_at,
+    )
+
+
+@router.patch("/me/outreach-switch", response_model=CompanyResponse)
+async def set_outreach_switch(
+    payload: OutreachSwitchUpdate,
+    user: CurrentUser,
+    db: DBSession,
+) -> CompanyResponse:
+    """Engage or release the tenant outreach kill switch.
+
+    When outreach_enabled is false, the outreach action handler blocks
+    every send for the caller's company (binding rule #4). Any member of
+    the company may flip the switch: stopping outreach is always safe,
+    and the change is logged.
+    """
+    if user.company_id is None:
+        raise NotFoundError(
+            "User does not belong to any company",
+            instance="/api/v1/companies/me/outreach-switch",
+        )
+
+    company = await db.get(Company, user.company_id)
+    if company is None:
+        raise NotFoundError(
+            "Company not found",
+            instance="/api/v1/companies/me/outreach-switch",
+        )
+
+    company.outreach_enabled = payload.outreach_enabled
+    await db.commit()
+    await db.refresh(company)
+    logger.warning(
+        "Outreach kill switch %s for company %s by user %s",
+        "ENGAGED" if not payload.outreach_enabled else "RELEASED",
+        company.id,
+        user.id,
+    )
+
+    return CompanyResponse(
+        id=company.id,
+        name=company.name,
+        domain=company.domain,
+        plan=company.plan,
+        governance_config=company.governance_config,
+        outreach_enabled=company.outreach_enabled,
         created_at=company.created_at,
         updated_at=company.updated_at,
     )

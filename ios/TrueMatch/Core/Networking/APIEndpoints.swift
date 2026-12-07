@@ -587,6 +587,18 @@ extension APIEndpoint {
 
     // MARK: - Associate (Outreach Templates, for approval previews)
 
+    static func myCompany() -> APIEndpoint {
+        APIEndpoint(path: "companies/me", method: .GET)
+    }
+
+    static func setOutreachSwitch(enabled: Bool) -> APIEndpoint {
+        APIEndpoint(
+            path: "companies/me/outreach-switch",
+            method: .PATCH,
+            body: JSONValue.object(["outreach_enabled": .bool(enabled)])
+        )
+    }
+
     static func outreachTemplates() -> APIEndpoint {
         APIEndpoint(path: "outreach/templates", method: .GET)
     }

@@ -31,10 +31,20 @@ class CompanyResponse(BaseModel):
     domain: Optional[str] = None
     plan: str
     governance_config: Optional[dict] = None
+    outreach_enabled: bool = True
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class OutreachSwitchUpdate(BaseModel):
+    """Request to set the tenant outreach kill switch."""
+
+    outreach_enabled: bool = Field(
+        ...,
+        description="False engages the kill switch: all outreach execution is blocked for the company",
+    )
 
 
 class SeedCandidate(BaseModel):

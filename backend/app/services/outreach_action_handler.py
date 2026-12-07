@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.channels import get_channel
 from app.models.audit import AuditTrail
 from app.models.candidate_pool_member import CandidatePoolMember
+from app.models.company import Company
 from app.models.outreach_template import OutreachTemplateStatus, OutreachTemplateVersion
 from app.models.pending_action import PendingAction, PendingActionStatus
 from app.models.user import User
@@ -134,16 +135,20 @@ class OutreachActionHandler:
                 "reason": f"Pool verification error: {e}",
             }
 
-        # 5. Kill switch: check user's autonomous settings (binding rule #4)
+        # 5. Kill switch: the tenant can halt all outreach execution
+        # (binding rule #4). Fail closed: a missing company record blocks.
         try:
-            if not executing_user.id:
+            company = await db.get(Company, tenant_id)
+            if company is None:
                 return {
                     "status": "blocked",
-                    "reason": "Executing user has no valid ID",
+                    "reason": "Company not found for this action's tenant",
                 }
-            # NOTE: Kill-switch check would go here using AutonomousSettings.enabled
-            # For now, we assume the user is authorized since they're executing.
-            # This can be enhanced to check user AutonomousSettings if needed.
+            if not company.outreach_enabled:
+                return {
+                    "status": "blocked",
+                    "reason": "Outreach disabled for this company (kill switch engaged)",
+                }
         except Exception as e:
             logger.error(f"Kill-switch check failed: {e}", exc_info=True)
             return {

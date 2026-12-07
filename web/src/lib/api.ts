@@ -584,6 +584,12 @@ export const api = {
     get<any>(`/outreach/templates/${templateId}/versions`, []).then((r: any) => (Array.isArray(r) ? r : (r?.items ?? []))),
   renderTemplateVersion: (templateId: string, versionId: string, variables: Record<string, unknown>) =>
     send<any>(`/outreach/templates/${templateId}/versions/${versionId}/render`, "POST", { variables }),
+
+  // --- company (kill switch) ---
+  getMyCompany: () =>
+    get<CompanyInfo | null>(`/companies/me`, null),
+  setOutreachSwitch: (outreachEnabled: boolean) =>
+    send<CompanyInfo>(`/companies/me/outreach-switch`, "PATCH", { outreach_enabled: outreachEnabled }),
 };
 
 export interface ReferralInfo {
@@ -733,4 +739,12 @@ export interface ApprovalResponse {
     status: string;
     result?: Record<string, unknown>;
   };
+}
+
+export interface CompanyInfo {
+  id: string;
+  name: string;
+  domain?: string | null;
+  plan: string;
+  outreach_enabled: boolean;
 }

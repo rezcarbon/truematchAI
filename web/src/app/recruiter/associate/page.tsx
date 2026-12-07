@@ -33,6 +33,8 @@ export default function AssociatePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingActions, setPendingActions] = useState<any[]>([]);
+  const [outreachEnabled, setOutreachEnabled] = useState<boolean | null>(null);
+  const [switchBusy, setSwitchBusy] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Redirect on auth state change
@@ -84,10 +86,34 @@ export default function AssociatePage() {
     }
   }, []);
 
+  const loadCompany = useCallback(async () => {
+    try {
+      const company = await api.getMyCompany();
+      if (company) setOutreachEnabled(company.outreach_enabled);
+    } catch (err) {
+      console.error('Failed to load company:', err);
+    }
+  }, []);
+
+  const toggleOutreachSwitch = async () => {
+    if (outreachEnabled === null || switchBusy) return;
+    setSwitchBusy(true);
+    try {
+      const company = await api.setOutreachSwitch(!outreachEnabled);
+      setOutreachEnabled(company.outreach_enabled);
+    } catch (err) {
+      console.error('Failed to set outreach switch:', err);
+      setError('Failed to change the outreach kill switch');
+    } finally {
+      setSwitchBusy(false);
+    }
+  };
+
   // Load sessions on mount
   useEffect(() => {
     if (session?.user) {
       loadSessions();
+      loadCompany();
       const refreshInterval = setInterval(() => {
         loadPendingActions();
       }, 30000);
@@ -96,7 +122,7 @@ export default function AssociatePage() {
       };
     }
     return undefined;
-  }, [session, loadSessions, loadPendingActions]);
+  }, [session, loadSessions, loadPendingActions, loadCompany]);
 
   // Load session detail when selected
   useEffect(() => {
@@ -170,6 +196,34 @@ export default function AssociatePage() {
   return (
     <div className="flex flex-col h-screen">
       <PageHeader title="Associate Screen" />
+
+      {outreachEnabled !== null && (
+        <div
+          className={`flex items-center justify-between px-4 py-2 text-sm border-b ${
+            outreachEnabled ? 'bg-green-50 text-green-900' : 'bg-red-50 text-red-900'
+          }`}
+        >
+          <span>
+            {outreachEnabled
+              ? 'Outreach is enabled — approved actions can send.'
+              : 'Kill switch engaged — outreach is disabled. Approved actions will be blocked, not sent.'}
+          </span>
+          <Button
+            size="sm"
+            variant={outreachEnabled ? 'destructive' : 'default'}
+            onClick={toggleOutreachSwitch}
+            disabled={switchBusy}
+          >
+            {switchBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : outreachEnabled ? (
+              'Engage kill switch'
+            ) : (
+              'Re-enable outreach'
+            )}
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-1 overflow-hidden gap-4 p-4">
         {/* Left Sidebar */}

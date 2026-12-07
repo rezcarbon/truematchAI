@@ -189,6 +189,12 @@ struct ExecutionDTO: Codable {
     let result: JSONValue?
 }
 
+struct CompanyDTO: Codable {
+    let id: String
+    let name: String
+    let outreachEnabled: Bool
+}
+
 struct ApproveResponseDTO: Codable {
     let actionId: String?
     let status: String?
