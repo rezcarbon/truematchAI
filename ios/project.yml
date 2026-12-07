@@ -61,3 +61,28 @@ targets:
           - ai.truematch.app.maintenance
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
+
+  TrueMatchUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: TrueMatchUITests
+    dependencies:
+      - target: TrueMatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.truematch.app.uitests
+        GENERATE_INFOPLIST_FILE: true
+
+schemes:
+  TrueMatch:
+    build:
+      targets:
+        TrueMatch: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: TrueMatchUITests

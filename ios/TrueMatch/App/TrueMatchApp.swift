@@ -101,11 +101,11 @@ private struct RecruiterTabs: View {
         TabView {
             // Assistant (chat) is the default landing tab — the role-aware front door.
             ChatView().tabItem { Label("Assistant", systemImage: "sparkles") }
-            ReviewsView().tabItem { Label("Reviews", systemImage: "doc.text.magnifyingglass") }
+            AssociateView().tabItem { Label("Associate", systemImage: "checklist") }
             PositionsListView().tabItem { Label("Positions", systemImage: "briefcase") }
             RecruiterDashboardView().tabItem { Label("Dashboard", systemImage: "chart.bar") }
-            AssociateView().tabItem { Label("Associate", systemImage: "checklist") }
             MoreHubView(title: "More", items: [
+                .init(label: "Reviews", icon: "doc.text.magnifyingglass", destination: AnyView(ReviewsView())),
                 .init(label: "JD Simulation", icon: "wand.and.stars", destination: AnyView(JDSimulationView())),
                 .init(label: "Decisions", icon: "checkmark.seal", destination: AnyView(DecisionsView())),
                 .init(label: "Agent Control", icon: "cpu", destination: AnyView(AgentDashboardView())),
