@@ -26,6 +26,51 @@ export function ApprovalPanel({ pendingActions, onActionApproved }: ApprovalPane
   const [editingActionId, setEditingActionId] = useState<string | null>(null);
   const [editPayload, setEditPayload] = useState<string>('');
   const [executionResults, setExecutionResults] = useState<Record<string, any>>({});
+  const [previews, setPreviews] = useState<Record<string, any>>({});
+  const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+
+  const handlePreview = async (action: PendingAction) => {
+    const versionId = (action.payload as any)?.template_version_id;
+    if (!versionId) return;
+    setPreviewLoading(action.id);
+    try {
+      const templates = (await api.listOutreachTemplates()) as any[];
+      let rendered: any = null;
+      for (const t of templates) {
+        const versions = (await api.listTemplateVersions(t.id)) as any[];
+        const match = versions.find((v) => v.id === versionId);
+        if (match) {
+          rendered = await api.renderTemplateVersion(
+            t.id,
+            match.id,
+            ((action.payload as any)?.variables || {}) as Record<string, unknown>,
+          );
+          break;
+        }
+      }
+      if (rendered) {
+        setPreviews((prev) => ({
+          ...prev,
+          [action.id]: {
+            subject: rendered.subject ?? rendered.rendered_subject ?? '',
+            body: rendered.body ?? rendered.rendered_body ?? rendered.content ?? '',
+          },
+        }));
+      } else {
+        setPreviews((prev) => ({
+          ...prev,
+          [action.id]: "Preview unavailable: template version not found among this company's templates.",
+        }));
+      }
+    } catch (err) {
+      setPreviews((prev) => ({
+        ...prev,
+        [action.id]: 'Preview unavailable: only approved template versions can be rendered.',
+      }));
+    } finally {
+      setPreviewLoading(null);
+    }
+  };
 
   const handleApprove = async (actionId: string) => {
     setLoading((prev) => ({ ...prev, [actionId]: true }));
@@ -59,7 +104,7 @@ export function ApprovalPanel({ pendingActions, onActionApproved }: ApprovalPane
     setLoading((prev) => ({ ...prev, [actionId]: true }));
     try {
       const edits = JSON.parse(editPayload);
-      await api.editAndReapproveAction(actionId, { payload: edits });
+      await api.editAndReapproveAction(actionId, edits);
       setEditingActionId(null);
       setEditPayload('');
       onActionApproved();
@@ -114,7 +159,7 @@ export function ApprovalPanel({ pendingActions, onActionApproved }: ApprovalPane
 
               {/* Execution Result */}
               {executionResults[action.id] && (
-                <div className={`bg-${executionResults[action.id].status === 'completed' ? 'green' : 'red'}-50 rounded p-2 my-2 border border-${executionResults[action.id].status === 'completed' ? 'green' : 'red'}-200`}>
+                <div className={executionResults[action.id].status === 'completed' ? 'bg-green-50 border-green-200 rounded p-2 my-2 border' : 'bg-red-50 border-red-200 rounded p-2 my-2 border'}>
                   <p className="text-xs font-semibold">
                     Execution: {executionResults[action.id].status}
                   </p>
@@ -124,8 +169,35 @@ export function ApprovalPanel({ pendingActions, onActionApproved }: ApprovalPane
                 </div>
               )}
 
+              {previews[action.id] && (
+                <div className="rounded p-2 my-2 border bg-gray-50">
+                  {typeof previews[action.id] === 'string' ? (
+                    <p className="text-xs text-red-700">{previews[action.id]}</p>
+                  ) : (
+                    <>
+                      <p className="text-xs font-semibold">{previews[action.id].subject}</p>
+                      <p className="text-xs mt-1 whitespace-pre-wrap">{previews[action.id].body}</p>
+                      <p className="text-[10px] mt-1 text-gray-500">
+                        The AI-assistant disclosure is appended when the message is sent.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex gap-2 flex-wrap">
+                {action.action_type === 'outreach' && (action.payload as any)?.template_version_id && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs flex-1"
+                    onClick={() => handlePreview(action)}
+                    disabled={previewLoading === action.id}
+                  >
+                    {previewLoading === action.id ? 'Loading...' : 'Preview'}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   onClick={() => handleApprove(action.id)}

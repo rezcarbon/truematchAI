@@ -18,7 +18,7 @@ interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
   ts: string;
-  actions?: Array<{ type: string; status: string }>;
+  actions?: Array<{ type: string; status: string; result?: Record<string, any> }>;
   progress?: Record<string, unknown>;
 }
 
@@ -144,7 +144,7 @@ export default function AssociatePage() {
         role: 'assistant',
         content: response.response,
         ts: new Date().toISOString(),
-        actions: response.actions.map((a) => ({ type: a.type, status: a.status })),
+        actions: response.actions,
         progress: response.progress,
       };
 

@@ -5,13 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { AlertCircle } from 'lucide-react';
 import { useEffect } from 'react';
+import { ActionResults } from './ActionResults';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   ts: string;
-  actions?: Array<{ type: string; status: string }>;
+  actions?: Array<{ type: string; status: string; result?: Record<string, any> }>;
   progress?: Record<string, unknown>;
 }
 
@@ -104,7 +105,7 @@ export function ConversationView({
           messages.map((message) => (
             <div
               key={message.id}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              className={`flex flex-col ${message.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
                 className={`max-w-md p-3 rounded-lg ${
@@ -139,6 +140,9 @@ export function ConversationView({
                   </div>
                 )}
               </div>
+              {message.role === 'assistant' && (
+                <ActionResults actions={message.actions} />
+              )}
             </div>
           ))
         )}

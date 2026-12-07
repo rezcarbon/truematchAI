@@ -573,9 +573,17 @@ export const api = {
   approveAction: (actionId: string, payloadEdits?: Record<string, unknown>) =>
     send<ApprovalResponse>(`/chat/actions/approve?action_id=${actionId}`, "POST", payloadEdits ? { payload_edits: payloadEdits } : {}),
   rejectAction: (actionId: string, reason: string) =>
-    send<{ action_id: string; status: string; reason: string }>(`/chat/actions/reject?action_id=${actionId}`, "POST", { reason }),
+    send<{ action_id: string; status: string; reason: string }>(`/chat/actions/reject?action_id=${actionId}&reason=${encodeURIComponent(reason)}`, "POST", {}),
   editAndReapproveAction: (actionId: string, edits: Record<string, unknown>) =>
     send<{ action_id: string; status: string; payload_version: number }>(`/chat/actions/edit-and-reapprove?action_id=${actionId}`, "POST", { edits }),
+
+  // --- outreach templates (approval previews) ---
+  listOutreachTemplates: () =>
+    get<any>(`/outreach/templates`, []).then((r: any) => (Array.isArray(r) ? r : (r?.items ?? []))),
+  listTemplateVersions: (templateId: string) =>
+    get<any>(`/outreach/templates/${templateId}/versions`, []).then((r: any) => (Array.isArray(r) ? r : (r?.items ?? []))),
+  renderTemplateVersion: (templateId: string, versionId: string, variables: Record<string, unknown>) =>
+    send<any>(`/outreach/templates/${templateId}/versions/${versionId}/render`, "POST", { variables }),
 };
 
 export interface ReferralInfo {
