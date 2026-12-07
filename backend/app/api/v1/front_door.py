@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status, Body, Query
@@ -148,6 +149,77 @@ async def _save_session(
         db.add(db_session)
 
     await db.flush()
+
+
+async def _append_to_transcript(
+    session_id: str,
+    user_id: str,
+    user_message: str,
+    assistant_response: str,
+    actions: list[dict[str, Any]],
+    progress: IntakeProgress,
+    db: AsyncSession,
+) -> None:
+    """Append user and assistant entries to session transcript.
+
+    Caps stored transcript at 200 most recent entries. A failed append
+    does not corrupt the existing transcript—errors are logged and ignored.
+
+    Args:
+        session_id: Session ID
+        user_id: Current user ID
+        user_message: User's submitted message
+        assistant_response: Assistant's response text
+        actions: Executed actions with status
+        progress: Current progress state
+        db: Database session
+    """
+    try:
+        stmt = select(FrontDoorSession).where(
+            (FrontDoorSession.session_id == session_id)
+            & (FrontDoorSession.user_id == user_id)
+        )
+        db_session = await db.scalar(stmt)
+
+        if not db_session:
+            logger.warning(f"Session {session_id} not found for transcript append")
+            return
+
+        # Initialize transcript if needed
+        if db_session.transcript is None:
+            db_session.transcript = []
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+
+        # Append user entry
+        db_session.transcript.append({
+            "role": "user",
+            "content": user_message,
+            "ts": now_iso,
+        })
+
+        # Append assistant entry with actions and progress
+        assistant_entry = {
+            "role": "assistant",
+            "content": assistant_response,
+            "actions": [
+                {"type": a.get("type"), "status": a.get("status", "unknown")}
+                for a in actions
+            ],
+            "progress": progress.model_dump(),
+            "ts": now_iso,
+        }
+        db_session.transcript.append(assistant_entry)
+
+        # Cap at 200 entries (keep most recent)
+        if len(db_session.transcript) > 200:
+            db_session.transcript = db_session.transcript[-200:]
+
+        await db.flush()
+
+    except Exception as e:
+        logger.error(f"Error appending to transcript for session {session_id}: {e}")
+        # Do not raise—allow the response to succeed even if transcript fails
 
 
 async def _execute_autonomous_actions(
@@ -319,6 +391,18 @@ async def front_door_chat(
         await _save_session(session_id, str(user.id), str(user.company_id) if user.company_id else None, orch, db)
         await db.commit()
 
+        # Append to transcript and cap at 200 entries
+        await _append_to_transcript(
+            session_id=session_id,
+            user_id=str(user.id),
+            user_message=user_message,
+            assistant_response=response_text,
+            actions=actions,
+            progress=progress,
+            db=db,
+        )
+        await db.commit()
+
         response = FrontDoorResponse(
             response=response_text,
             actions=actions,
@@ -334,4 +418,149 @@ async def front_door_chat(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error processing front door request"
+        )
+
+
+@router.get("/sessions")
+async def list_sessions(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    List all sessions for the authenticated user, ordered by updated_at descending.
+
+    GET /api/v1/front-door/sessions
+
+    Returns:
+    {
+        "sessions": [
+            {
+                "session_id": str,
+                "title": str (brief's role_title or 'Untitled brief'),
+                "stage": str,
+                "created_at": str (ISO-8601),
+                "updated_at": str (ISO-8601),
+                "message_count": int (transcript length or 0)
+            },
+            ...
+        ]
+    }
+    """
+    try:
+        stmt = (
+            select(FrontDoorSession)
+            .where(FrontDoorSession.user_id == user.id)
+            .order_by(FrontDoorSession.updated_at.desc())
+        )
+        db_sessions = await db.scalars(stmt)
+
+        sessions_list = []
+        for db_session in db_sessions:
+            title = "Untitled brief"
+            if db_session.brief and "title" in db_session.brief:
+                title = db_session.brief["title"]
+
+            message_count = 0
+            if db_session.transcript:
+                message_count = len(db_session.transcript)
+
+            sessions_list.append({
+                "session_id": db_session.session_id,
+                "title": title,
+                "stage": db_session.stage,
+                "created_at": db_session.created_at.isoformat() if db_session.created_at else None,
+                "updated_at": db_session.updated_at.isoformat() if db_session.updated_at else None,
+                "message_count": message_count,
+            })
+
+        return {"sessions": sessions_list}
+
+    except Exception as e:
+        logger.error(f"Error listing sessions for user {user.id}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error listing sessions"
+        )
+
+
+@router.get("/sessions/{session_id}")
+async def get_session_detail(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    Get full details of a session, including transcript.
+
+    GET /api/v1/front-door/sessions/{session_id}
+
+    Returns:
+    {
+        "session_id": str,
+        "stage": str,
+        "brief": dict | null,
+        "capability_profile": dict | null,
+        "progress": {
+            "stage": str,
+            "percent_complete": int,
+            "missing_fields": list[str],
+            "next_question": str | null
+        },
+        "transcript": [
+            {
+                "role": str,
+                "content": str,
+                "ts": str (ISO-8601),
+                "actions": list (for assistant entries),
+                "progress": dict (for assistant entries)
+            },
+            ...
+        ]
+    }
+
+    Returns 404 if session_id is owned by a different user.
+    """
+    try:
+        stmt = select(FrontDoorSession).where(
+            (FrontDoorSession.session_id == session_id)
+            & (FrontDoorSession.user_id == user.id)
+        )
+        db_session = await db.scalar(stmt)
+
+        if not db_session:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Session not found"
+            )
+
+        # Derive progress using the same code path as POST handler
+        # Restore orchestrator state from DB session and get progress
+        orch = FrontDoorOrchestrator()
+        orch.session_id = session_id
+        state = {
+            "stage": db_session.stage,
+            "brief": db_session.brief,
+            "capability_profile": db_session.capability_profile,
+            "elicited_fields": db_session.elicited_fields,
+            "pending_gap": db_session.pending_gap,
+        }
+        orch.restore(state)
+        progress = orch.get_progress()
+
+        return {
+            "session_id": db_session.session_id,
+            "stage": db_session.stage,
+            "brief": db_session.brief,
+            "capability_profile": db_session.capability_profile,
+            "progress": progress.model_dump(),
+            "transcript": db_session.transcript or [],
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting session detail for {session_id}: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error retrieving session details"
         )

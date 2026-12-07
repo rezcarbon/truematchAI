@@ -53,6 +53,7 @@ class FrontDoorSession(Base, TimestampMixin):
         JSON, nullable=False, default=[]
     )
     pending_gap: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    transcript: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
 
     __table_args__ = (
         Index("ix_front_door_sessions_user_id", "user_id"),
