@@ -116,6 +116,7 @@ struct TrueMatchTheme: Sendable {
     let colors = Colors()
     let typography: Typography
     let spacing = Spacing()
+    let cornerRadii = CornerRadii()
     let radii = CornerRadii()
     let shadows = Shadows()
     let animations = Animations()

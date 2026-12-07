@@ -45,21 +45,18 @@ struct RecruiterCommandCentreView: View {
 
                         // Active Positions Carousel
                         PositionsCarousel(
-                            positions: viewModel.positions,
-                            theme: theme
+                            positions: viewModel.positions
                         )
 
                         // Candidate Queue
                         QueueSection(
                             items: viewModel.queueItems,
-                            viewModel: viewModel,
-                            theme: theme
+                            viewModel: viewModel
                         )
 
                         // Agent Activity Feed
                         ActivityFeedSection(
-                            entries: viewModel.recentActivity,
-                            theme: theme
+                            entries: viewModel.recentActivity
                         )
                     }
                 }
@@ -113,7 +110,7 @@ private struct TasksSection: View {
             } else {
                 VStack(spacing: theme.spacing.xs) {
                     ForEach(tasks.prefix(3)) { task in
-                        TaskCard(task: task, viewModel: viewModel, theme: theme)
+                        TaskCard(task: task, viewModel: viewModel)
                     }
                 }
                 .padding(.horizontal, theme.spacing.sm)
@@ -184,7 +181,7 @@ private struct PositionsCarousel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: theme.spacing.sm) {
                     ForEach(positions) { position in
-                        PositionCard(position: position, theme: theme)
+                        PositionCard(position: position)
                     }
                 }
                 .padding(.horizontal, theme.spacing.sm)
@@ -212,7 +209,7 @@ private struct PositionCard: View {
                     }
                 }
                 Spacer()
-                UrgencyBadge(urgency: position.urgency, theme: theme)
+                UrgencyBadge(urgency: position.urgency)
             }
 
             Divider()
@@ -292,7 +289,7 @@ private struct QueueSection: View {
 
             VStack(spacing: theme.spacing.xs) {
                 ForEach(items.prefix(5)) { item in
-                    QueueItemCard(item: item, viewModel: viewModel, theme: theme)
+                    QueueItemCard(item: item, viewModel: viewModel)
                 }
             }
             .padding(.horizontal, theme.spacing.sm)
@@ -339,7 +336,7 @@ private struct QueueItemCard: View {
                 Text(item.name)
                     .font(theme.typography.headline)
                 HStack(spacing: theme.spacing.xs) {
-                    ScoreIndicator(score: item.score, delta: item.delta, theme: theme)
+                    ScoreIndicator(score: item.score, delta: item.delta)
                     Text(item.stage.rawValue.capitalized)
                         .font(theme.typography.caption)
                         .foregroundStyle(.secondary)
@@ -411,7 +408,7 @@ private struct ActivityFeedSection: View {
 
             VStack(alignment: .leading, spacing: theme.spacing.xs) {
                 ForEach(entries.prefix(5)) { entry in
-                    ActivityEntryView(entry: entry, theme: theme)
+                    ActivityEntryView(entry: entry)
                 }
             }
             .padding(.horizontal, theme.spacing.sm)

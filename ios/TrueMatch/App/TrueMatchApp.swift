@@ -104,6 +104,7 @@ private struct RecruiterTabs: View {
             ReviewsView().tabItem { Label("Reviews", systemImage: "doc.text.magnifyingglass") }
             PositionsListView().tabItem { Label("Positions", systemImage: "briefcase") }
             RecruiterDashboardView().tabItem { Label("Dashboard", systemImage: "chart.bar") }
+            AssociateView().tabItem { Label("Associate", systemImage: "checklist") }
             MoreHubView(title: "More", items: [
                 .init(label: "JD Simulation", icon: "wand.and.stars", destination: AnyView(JDSimulationView())),
                 .init(label: "Decisions", icon: "checkmark.seal", destination: AnyView(DecisionsView())),

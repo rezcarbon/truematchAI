@@ -25,8 +25,8 @@ final class RecruiterCommandCentreViewModel: ObservableObject {
 
     private let api = APIClient.shared
     private let localStore = LocalStore.shared
-    private var modelContext: ModelContext?
-    private var cancellables = Set<AnyCancellable>()
+    var modelContext: ModelContext?
+    var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initialization
 
@@ -112,7 +112,7 @@ final class RecruiterCommandCentreViewModel: ObservableObject {
     }
 
     /// Cache response data to SwiftData.
-    private func cacheData(_ response: RecruiterCommandCentreResponse) {
+    func cacheData(_ response: RecruiterCommandCentreResponse) {
         guard let context = modelContext else { return }
 
         let encoder = JSONEncoder()

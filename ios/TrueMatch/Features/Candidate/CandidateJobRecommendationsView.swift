@@ -89,8 +89,8 @@ struct CandidateJobRecommendationsView: View {
                                 // Reject Button
                                 Button {
                                     Task {
+                                        await viewModel.rejectCurrentJob()
                                         withAnimation {
-                                            await viewModel.rejectCurrentJob()
                                             resetCard()
                                         }
                                     }

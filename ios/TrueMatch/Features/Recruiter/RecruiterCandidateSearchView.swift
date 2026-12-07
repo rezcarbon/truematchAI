@@ -26,7 +26,7 @@ struct RecruiterCandidateSearchView: View {
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                         }
                     } else if viewModel.results.isEmpty {
-                        EmptySearchState(theme: theme)
+                        EmptySearchState()
                     } else {
                         // Results
                         ScrollView {
@@ -34,8 +34,7 @@ struct RecruiterCandidateSearchView: View {
                                 ForEach(viewModel.results) { result in
                                     SearchResultCard(
                                         result: result,
-                                        viewModel: viewModel,
-                                        theme: theme
+                                        viewModel: viewModel
                                     )
                                 }
                             }
@@ -59,7 +58,7 @@ struct RecruiterCandidateSearchView: View {
                 }
 
                 // Filter bar (collapsible)
-                FilterBar(viewModel: viewModel, theme: theme)
+                FilterBar(viewModel: viewModel)
             }
             .navigationTitle("Candidate Search")
             .navigationBarTitleDisplayMode(.inline)

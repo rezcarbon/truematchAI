@@ -550,8 +550,12 @@ extension APIEndpoint {
 
     // MARK: - Associate (Front-Door Chat)
 
-    static var associateSessions: APIEndpoint {
+    static func associateSessions() -> APIEndpoint {
         APIEndpoint(path: "front-door/sessions", method: .GET)
+    }
+
+    static func associateSession(id: String) -> APIEndpoint {
+        APIEndpoint(path: "front-door/sessions/\(id)", method: .GET)
     }
 
     static func associateChat(sessionId: String, message: String) -> APIEndpoint {
@@ -559,25 +563,41 @@ extension APIEndpoint {
         return APIEndpoint(path: "front-door/chat/\(sessionId)", method: .POST, body: Request(message: message))
     }
 
-    static var associatePendingActions: APIEndpoint {
+    static func associatePendingActions() -> APIEndpoint {
         APIEndpoint(path: "chat/actions/pending-actions", method: .GET)
     }
 
-    static func associateApprove(actionId: String, payload: Encodable? = nil) -> APIEndpoint {
-        var items: [URLQueryItem] = [URLQueryItem(name: "action_id", value: actionId)]
-        return APIEndpoint(path: "chat/actions/approve", method: .POST, queryItems: items, body: payload)
+    static func associateApprove(actionId: String) -> APIEndpoint {
+        APIEndpoint(path: "chat/actions/approve", method: .POST,
+                    queryItems: [URLQueryItem(name: "action_id", value: actionId)])
     }
 
     static func associateReject(actionId: String, reason: String) -> APIEndpoint {
-        var items: [URLQueryItem] = [
-            URLQueryItem(name: "action_id", value: actionId),
-            URLQueryItem(name: "reason", value: reason)
-        ]
-        return APIEndpoint(path: "chat/actions/reject", method: .POST, queryItems: items)
+        APIEndpoint(path: "chat/actions/reject", method: .POST,
+                    queryItems: [URLQueryItem(name: "action_id", value: actionId),
+                                 URLQueryItem(name: "reason", value: reason)])
     }
 
-    static func associateEditReapprove(actionId: String, edits: Encodable) -> APIEndpoint {
-        var items: [URLQueryItem] = [URLQueryItem(name: "action_id", value: actionId)]
-        return APIEndpoint(path: "chat/actions/edit-and-reapprove", method: .POST, queryItems: items, body: edits)
+    static func associateEditReapprove(actionId: String, edits: JSONValue) -> APIEndpoint {
+        struct Body: Encodable { let edits: JSONValue }
+        return APIEndpoint(path: "chat/actions/edit-and-reapprove", method: .POST,
+                           queryItems: [URLQueryItem(name: "action_id", value: actionId)],
+                           body: Body(edits: edits))
+    }
+
+    // MARK: - Associate (Outreach Templates, for approval previews)
+
+    static func outreachTemplates() -> APIEndpoint {
+        APIEndpoint(path: "outreach/templates", method: .GET)
+    }
+
+    static func outreachTemplateVersions(templateId: String) -> APIEndpoint {
+        APIEndpoint(path: "outreach/templates/\(templateId)/versions", method: .GET)
+    }
+
+    static func outreachRender(templateId: String, versionId: String, variables: [String: JSONValue]) -> APIEndpoint {
+        struct Body: Encodable { let variables: [String: JSONValue] }
+        return APIEndpoint(path: "outreach/templates/\(templateId)/versions/\(versionId)/render",
+                           method: .POST, body: Body(variables: variables))
     }
 }
