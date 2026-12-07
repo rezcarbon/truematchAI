@@ -185,21 +185,19 @@ async def _append_to_transcript(
             logger.warning(f"Session {session_id} not found for transcript append")
             return
 
-        # Initialize transcript if needed
-        if db_session.transcript is None:
-            db_session.transcript = []
-
         now_iso = datetime.now(timezone.utc).isoformat()
 
-        # Append user entry
-        db_session.transcript.append({
+        # Build a NEW list and assign it back. Mutating a plain JSON
+        # column's list in place is not change-tracked by SQLAlchemy:
+        # the first turn persists (None -> list assignment), but later
+        # turns' appends would silently never reach the database.
+        entries = list(db_session.transcript or [])
+        entries.append({
             "role": "user",
             "content": user_message,
             "ts": now_iso,
         })
-
-        # Append assistant entry with actions and progress
-        assistant_entry = {
+        entries.append({
             "role": "assistant",
             "content": assistant_response,
             "actions": [
@@ -208,12 +206,10 @@ async def _append_to_transcript(
             ],
             "progress": progress.model_dump(),
             "ts": now_iso,
-        }
-        db_session.transcript.append(assistant_entry)
+        })
 
-        # Cap at 200 entries (keep most recent)
-        if len(db_session.transcript) > 200:
-            db_session.transcript = db_session.transcript[-200:]
+        # Cap at 200 entries (keep most recent) and assign (tracked).
+        db_session.transcript = entries[-200:]
 
         await db.flush()
 

@@ -499,3 +499,68 @@ async def test_message_count_in_list(test_db: AsyncSession):
             assert message_count == 2
         else:
             assert message_count == 0
+
+
+@pytest.mark.asyncio
+async def test_transcript_appends_across_fresh_loads(test_db: AsyncSession):
+    """Regression (Revan, 2026-12-07): appends must persist when each turn
+    runs in a NEW database session — the production per-request pattern.
+    The original implementation mutated the JSON list in place, which
+    SQLAlchemy does not change-track: turn 1 persisted, later turns were
+    silently lost (caught in live acceptance: two turns produced a
+    2-entry transcript instead of 4).
+    """
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+    from app.schemas.front_door import IntakeProgress
+
+    company = Company(id=uuid.uuid4(), name="Fresh Load Co")
+    user = User(
+        id=uuid.uuid4(),
+        email="fresh-load@example.com",
+        company_id=company.id,
+    )
+    test_db.add(company)
+    test_db.add(user)
+    await test_db.flush()
+
+    session_id = "transcript-fresh-load"
+    test_db.add(FrontDoorSession(
+        session_id=session_id,
+        user_id=user.id,
+        company_id=company.id,
+        stage="intake",
+        brief=None,
+        transcript=None,
+    ))
+    await test_db.commit()
+
+    maker = async_sessionmaker(bind=test_db.bind, expire_on_commit=False)
+    progress = IntakeProgress(
+        stage="intake",
+        percent_complete=20,
+        missing_fields=["title"],
+        next_question="What is the job title?",
+    )
+
+    for msg in ("First turn", "Second turn"):
+        async with maker() as s:
+            await front_door_module._append_to_transcript(
+                session_id=session_id,
+                user_id=str(user.id),
+                user_message=msg,
+                assistant_response="Noted.",
+                actions=[],
+                progress=progress,
+                db=s,
+            )
+            await s.commit()
+
+    async with maker() as s:
+        stmt = select(FrontDoorSession).where(
+            FrontDoorSession.session_id == session_id
+        )
+        loaded = await s.scalar(stmt)
+        assert loaded.transcript is not None
+        assert len(loaded.transcript) == 4
+        assert loaded.transcript[0]["content"] == "First turn"
+        assert loaded.transcript[2]["content"] == "Second turn"
